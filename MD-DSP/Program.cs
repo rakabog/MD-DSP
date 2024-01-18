@@ -1,0 +1,89 @@
+﻿// See https://aka.ms/new-console-template for more information
+using MD_DSP;
+
+Console.WriteLine("Hello, World!");
+string cDirectoryWS= "c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\";
+string cDirectoryHam = "c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\";
+string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\";
+//string cFileNameWS = "watts_n27_k7_dim1_p0c2_1.graph";
+//string cFileNameWS = "watts_n291_k77_dim1_p0c2_14.graph";
+//string cFileNameWS = "watts_n324_k122_dim1_p0c2_16.graph";
+//string cFileNameWS = "watts_n109_k21_dim1_p0c2_13.graph";
+//string cFileNameWS = "watts_n984_k403_dim1_p0c2_17.graph";
+//string cFileNameWS = "watts_n241_k53_dim1_p0c2_8.graph";
+//string cFileNameWS = "watts_n208_k23_dim1_p0c2_6.graph";
+//string cFileNameWS = "watts_n753_k256_dim1_p0c2_12.graph";
+//string cFileNameWS = "watts_n967_k179_dim1_p0c2_7.graph";
+//string cFileNameBr = "barabasi_n93_m28_7.graph";
+//string cFileNameBr = "barabasi_n225_m75_19.graph";
+//string cFileNameBr = "barabasi_n769_m177_4.graph";
+//string cFileNameBr = "barabasi_n786_m358_3.graph";
+//string cFileNameBr = "barabasi_n885_m288_10.graph";
+string cFileNameBr = "barabasi_n868_m87_5.graph";
+//string cFileNameBr = "barabasi_n984_m403_18.graph";
+
+//string cFileNameBr = "barabasi_n60_m22_15.graph";
+//string cFileNameBr = "barabasi_n76_m6_14.graph";
+//string cFileNameBr = "barabasi_n175_m29_4.graph";
+//string cFileNameHam = "27_0.50_12.txt";
+//string cFileNameHam = "126_0.84_15.txt";
+//string cFileNameHam = "885_0.65_15.txt";
+//string cFileNameHam = "984_0.82_20.txt";
+//string cFileNameHam = "802_0.09_6.txt";
+//string cFileNameHam = "373_0.42_11.txt";
+//string cFileNameHam = "76_0.16_1.txt";
+//string cFileNameHam = "93_0.61_19.txt";
+//string cFileNameHam = "93_0.61_10.txt";
+//string cFileNameHam = "604_0.18_11.txt";
+//string cFileNameHam = "159_0.56_14.txt";
+//string cFileNameHam = "126_0.84_14.txt";
+//string cFileNameHam = "159_0.56_14.txt";
+//string cFileNameHam = "984_0.82_20.txt";
+//string cFileNameHam = "109_0.39_15.txt";
+
+//Graph Test = new Graph(cDirectoryWS + cFileNameWS, "Type1");
+Graph Test = new Graph(cDirectoryBr + cFileNameBr, "Type1");
+//Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Type2");
+MD_DSP_Problem cProblem = new MD_DSP_Problem();
+MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
+
+
+//CplexSolver.TimeLimit = 1000;
+//CplexSolver.GenerateModel(Test);
+//CplexSolver.Solve();
+
+
+cProblem.SetInstance(Test);
+cProblem.InitRandomGenerator(0);
+cProblem.InitTracking();
+cProblem.StartStopWatch();
+
+//cProblem.MultiRun(10000);
+cProblem.SolveFixSet(20, 5, 10000, 10);
+cProblem.TimeLimit = 1000*600;
+//cProblem.GenerateDominatingSetsBasedOnSolutions();
+//cProblem.SetPackingSolveFixSet(10000, 20, 5, 10000, 15000, 10, 2);
+
+//cProblem.SolveRandomSetPacking(500);
+//cProblem.SetMultiRandomSetPacking(500);
+
+
+/**/
+
+MD_DSP_SetPacking_Cplex CplexSolverSetPacking = new MD_DSP_SetPacking_Cplex(cProblem.iDominatingSetHolder,Test);
+
+
+CplexSolverSetPacking.GenerateModel();
+
+CplexSolverSetPacking.TimeLimit = 600* 1000;
+//CplexSolverSetPacking.Solve();
+
+
+
+//cProblem.SolveRandom();
+//cProblem.MultiRun(1000);
+cProblem.TimeLimit = 3600 * 1000;
+//cProblem.SolveFixSet(100, 5, 100000,30, 10, 2);
+/**/
+
+

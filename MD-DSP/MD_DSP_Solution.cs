@@ -1,0 +1,852 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata.Ecma335;
+using System.Security.Cryptography.X509Certificates;
+using System.Text;
+using System.Threading.Tasks;
+using static MD_DSP.MD_DSP_Problem;
+
+namespace MD_DSP
+{
+    internal class MD_DSP_Solution
+    {
+        Graph mInstance;
+//        List<List<int>> mDominatingSets;
+        List<DominatingSet> mDominatingSets;
+        List<int> mAvailableNodes;
+        DominatingSet mDominatingSetAvaillable;
+
+        List<int[]> mNumberOfCovereingNodes;
+        
+        int[] mUsedNodes;
+       
+        int[] mCurrentNumberOfNewNodeCovers;
+        int[] mCurrentNumCovering;
+        bool[] mCurrentCovered;
+
+
+        List<int> mCurrentDominating;
+        int mNumNotCovered;
+        Random mGenerator;
+        int mObjective;
+        public int TotalNodes() {
+
+            return mInstance.NumberOfNodes - mDominatingSetAvaillable.Nodes.Count;
+        }
+
+        public int Objective
+        {
+            get { return mObjective; }
+            set { mObjective = value; }
+        }
+        public int[] UsedNodes
+        {
+            get { return mUsedNodes; }
+        }
+        public bool ImproveSwap() {
+
+            bool Result = false;
+            int tResidue;
+            while (CheckAllSwaps())
+            {
+                Result = Result || GenerateNewDominating();
+                tResidue = mDominatingSetAvaillable.NumCovered;
+            }
+
+            while(GenerateNewDominating());
+            return Result;
+        }
+        public void InitGreedy() {
+            MD_DSP_Problem.shuffle<int>(mAvailableNodes, mGenerator);
+
+            mDominatingSetAvaillable = new DominatingSet(mAvailableNodes, mInstance);        
+        }
+
+        public void RemoveFixFromAvaillable(List<List<int>> Fix) {
+
+            foreach (List<int> l in Fix)
+            {
+                foreach (int n in l)
+                {
+                    mDominatingSetAvaillable.RemoveNodeFromDominating(n);
+                }
+            }
+        }
+
+        public bool CompleteDominating() {
+
+            List<int> RemovedNodes;
+            List<int> AddedNodes = new List<int>(mDominatingSets[mDominatingSets.Count-1].Nodes);
+            int AddNode = -1;
+
+            while (!IsDominating())
+            {
+
+                AddNode = GetRandomizedMaxCover();
+                if (AddNode == -1)
+                    break;
+                AddNodeToDominating(AddNode);
+                AddedNodes.Add(AddNode);
+                //AddNodeToDominating(mDominatingSetAvaillable.Nodes[mGenerator.Next() % mDominatingSetAvaillable.Nodes.Count]);
+            }
+
+            if (!IsDominating())
+            {
+
+
+                foreach (int n in AddedNodes)
+                {
+                    mDominatingSetAvaillable.AddNodeToDominating(n);
+                    mUsedNodes[n] = -1;
+                }
+                mDominatingSets.RemoveAt(mDominatingSets.Count - 1);
+                return false;
+            }
+
+            RemovedNodes = mDominatingSets[mDominatingSets.Count - 1].RemoveUnnecessaryNodes(mGenerator);
+
+            foreach (int n in RemovedNodes)
+            {
+                mDominatingSetAvaillable.AddNodeToDominating(n);
+            }
+            /*
+            if (!IsValid())
+            {
+                Console.WriteLine("Error after remove unneccessary");
+            }
+            */
+            AddDominating();
+
+            return true;
+
+        }
+        public bool GenerateNewDominating() {
+            List<int> RemovedNodes;
+            if (mDominatingSetAvaillable.NumCovered < mInstance.NumberOfNodes)
+                return false;
+
+            InitNewDominating();
+            while (!IsDominating()) {
+                AddNodeToDominating(GetRandomizedMaxCover());
+                //AddNodeToDominating(mDominatingSetAvaillable.Nodes[mGenerator.Next() % mDominatingSetAvaillable.Nodes.Count]);
+            }
+            RemovedNodes = mDominatingSets[mDominatingSets.Count-1].RemoveUnnecessaryNodes(mGenerator) ;
+
+            foreach (int n in RemovedNodes) {
+
+                mDominatingSetAvaillable.AddNodeToDominating(n);
+            }
+            /*
+            if (!IsValid()) {
+                Console.WriteLine("Error after remove unneccessary");
+            }
+            */
+            AddDominating();
+            
+            return true;
+        }
+        public bool GenerateNewDominatingFix(List<int> Fix)
+        {
+
+            List<int> RemovedNodes;
+            List<int> AddedNodes = new List<int>();
+            int AddNode=-1; 
+            InitNewDominating();
+
+            foreach (int n in Fix) {
+//                AddNodeToDominating(n,false);
+                AddedNodes.Add(n);
+            }
+            mDominatingSets[mDominatingSets.Count - 1].Init(Fix);
+
+            return CompleteDominating();
+
+            while (!IsDominating() )
+            {
+
+                AddNode = GetRandomizedMaxCover();
+                if (AddNode == -1)
+                    break;
+                AddNodeToDominating(AddNode);
+                AddedNodes.Add(AddNode);
+                //AddNodeToDominating(mDominatingSetAvaillable.Nodes[mGenerator.Next() % mDominatingSetAvaillable.Nodes.Count]);
+            }
+
+            if (!IsDominating()) {
+
+
+                foreach (int n in AddedNodes)
+                {
+                    mDominatingSetAvaillable.AddNodeToDominating(n);
+                }
+                mDominatingSets.RemoveAt(mDominatingSets.Count - 1);
+                return false;
+            }
+            
+            RemovedNodes = mDominatingSets[mDominatingSets.Count - 1].RemoveUnnecessaryNodes(mGenerator);
+
+            foreach (int n in RemovedNodes)
+            {
+                mDominatingSetAvaillable.AddNodeToDominating(n);
+            }
+            /*
+            if (!IsValid())
+            {
+                Console.WriteLine("Error after remove unneccessary");
+            }
+            */
+            AddDominating();
+
+            return true;
+        }
+
+
+        public void CreateSolutionBasedOnUsedNodes(int[] iUsedNodes) {
+
+            List<int> cDom;
+            List<List<int>> cDomSets = new List<List<int>>();
+            int cMaxDom = mInstance.GetMinEdges() + 1;
+
+            for (int s = 0; s < cMaxDom; s++) {
+                cDom = new List<int>();
+                cDomSets.Add(cDom);
+            }
+            mAvailableNodes = new List<int>();
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+
+                if (iUsedNodes[i] == -1)
+                {
+                    mAvailableNodes.Add(i);
+                    continue;
+                }
+                cDomSets[iUsedNodes[i]].Add(i);
+            }
+            mDominatingSets = new List<DominatingSet>();
+            foreach (List<int> cD in cDomSets) {
+
+                if (cD.Count > 0)
+                {
+                    mDominatingSets.Add(new DominatingSet(cD, mInstance));
+                }
+            }
+            CalculateUsedNodesBasedOnDominatingSets();
+
+        }
+
+        public void CalculateUsedNodesBasedOnDominatingSets()
+        {
+
+            Array.Fill<int>(mUsedNodes, -1);
+
+            for (int i = 0; i < mDominatingSets.Count; i++)
+            {
+                foreach (int nc in mDominatingSets[i].Nodes)
+                {
+                    mUsedNodes[nc] = i;
+
+                }
+            }
+        }
+        public List<DominatingSet> DominatingSets
+        {
+            get { return mDominatingSets; }
+        }
+
+
+        public bool IsSame(MD_DSP_Solution iSolution) {
+
+            int iDomIndex;
+            if (mObjective != iSolution.Objective)
+                return false;
+
+            if (mAvailableNodes.Count != iSolution.mAvailableNodes.Count)
+                return false;
+
+            foreach (DominatingSet cDom in mDominatingSets)
+            {
+                iDomIndex = iSolution.mUsedNodes[cDom.Nodes[0]];
+
+                if (iDomIndex == -1)
+                    return false;
+                if (cDom.Nodes.Count != iSolution.mDominatingSets[iDomIndex].Nodes.Count)
+                    return false;
+
+                foreach (int cn in cDom.Nodes) {
+                    if (iSolution.mUsedNodes[cn] != iDomIndex)
+                        return false;
+                }
+
+
+            }
+
+
+            return true;
+        }
+        /*
+        public bool CanRemoveNodeFromDoms() {
+
+            bool Result = false;
+            List<int> RemovedNodes;
+            foreach (DominatingSet cDom in mDominatingSets) {
+                Result |= RemoveUnnecessaryNodes(cDom.Nodes, out RemovedNodes);
+            }
+
+
+            return Result;
+        }
+        */
+        /*
+        public bool RemoveUnnecessaryNodes(List<int> iDom, out List<int> RemovedNodes) {
+
+            RemovedNodes = new List<int>();
+
+            int RemoveNodeIndex = -1;
+            bool CantRemove = false;
+            int[] cNumCovering = new int[mInstance.NumberOfNodes];
+            Array.Fill<int>(cNumCovering, 0);
+
+            foreach (int cn in iDom)
+            {
+                cNumCovering[cn]++;
+
+                foreach (int nn in mInstance.GetEdgesForNode(cn))
+                {
+                    cNumCovering[nn]++;
+
+                }
+            }
+
+
+            foreach (int cn in iDom)
+            {
+
+                if (cNumCovering[cn] <= 1)
+                    continue;
+                CantRemove = false;
+                foreach (int nn in mInstance.GetEdgesForNode(cn))
+                {
+
+                    if (cNumCovering[nn] <= 1)
+                    {
+                        CantRemove = true;
+                        break;
+                    }
+                }
+                if (CantRemove)
+                    continue;
+                RemoveNodeIndex = cn;
+                break;
+            }
+
+            if (RemoveNodeIndex == -1)
+                return false;
+            iDom.Remove(RemoveNodeIndex);
+            cNumCovering[RemoveNodeIndex]--;
+            mAvailableNodes.Add(RemoveNodeIndex);
+            foreach (int nn in mInstance.GetEdgesForNode(RemoveNodeIndex))
+                cNumCovering[nn]--;
+            mUsedNodes[RemoveNodeIndex] = -1;
+//            RemovedNodes.Add(RemoveNodeIndex);
+            return true;
+        }
+        */
+        /*
+        public bool RemoveUnnecessaryNodes() {
+
+            DominatingSet cDom = mDominatingSets[mDominatingSets.Count-1]
+
+            foreach (int cn in cDom.Nodes) {
+
+                if (mCurrentNumCovering[cn] <= 1)
+                    continue;
+                CantRemove = false;
+                foreach (int nn in mInstance.GetEdgesForNode(cn)) {
+
+                    if (mCurrentNumCovering[nn] <= 1)
+                    {
+                        CantRemove = true;
+                        break;
+                    }
+                }
+                if (CantRemove)
+                    continue;
+                RemoveNodeIndex = cn;
+                break;
+            }
+
+            if (RemoveNodeIndex == -1)
+                return false;
+            mCurrentDominating.Remove(RemoveNodeIndex);
+            mCurrentNumCovering[RemoveNodeIndex]--;
+            foreach (int nn in mInstance.GetEdgesForNode(RemoveNodeIndex))
+                mCurrentNumCovering[nn]--;
+            mUsedNodes[RemoveNodeIndex] = -1;
+            
+
+            mAvailableNodes.Add(RemoveNodeIndex);
+
+
+            return true;
+        }
+        */
+        public bool CheckSwap(int NodeInside, int NodeOutside) {
+
+            int insideDom = mUsedNodes[NodeInside];
+            List<int>   NotCoveredNodesInside =  mDominatingSets[insideDom].GetUniqueCoverForNode(NodeInside);
+            
+//            if(!mDominatingSets[insideDom].NodeCoversAllNodes(NodeOutside, NotCoveredNodesInside))
+             if (!mInstance.NodeCoversAllNodes(NodeOutside, NotCoveredNodesInside))
+                    return false;
+            List<int> NotCoveredNodesOutside = mDominatingSetAvaillable.GetUniqueCoverForNode(NodeOutside);
+            int Added = mDominatingSetAvaillable.NumberOfNewCoveredNodes[NodeInside];
+            int Removed = NotCoveredNodesOutside.Count;
+
+
+            foreach (int n in NotCoveredNodesOutside) {
+                if ((n == NodeInside) || (mInstance.IsAdjacent(n, NodeInside)))
+                    Removed--;
+            }
+            if (Added - Removed > 0)
+                return true;
+
+
+            /*if ((NewNumDomCover == mInstance.NumberOfNodes) && (AvaillableCover < NewAvaillableCover))
+                return true;
+            */
+            return false;
+        }
+
+        public bool CheckAll2Out1In() {
+
+            int CheckRes;
+            int nn1, nn2;
+            int mnDom;
+
+
+            for (int mn = 0; mn < mInstance.NumberOfNodes; mn++)
+            {
+                if (mn == -1)
+                    continue;
+                for (int i = 0; i < mDominatingSets.Count; i++)
+                {
+                    if (i == UsedNodes[mn])
+                        continue;
+
+                    for (int n1 = 0; n1 < mDominatingSets[i].Nodes.Count; n1++)
+                    {
+                        for (int n2 = n1 + 1; n2 < mDominatingSets[i].Nodes.Count; n2++)
+                        {
+                            nn1 = mDominatingSets[i].Nodes[n1];
+                            nn2 = mDominatingSets[i].Nodes[n2];
+                            mnDom = mUsedNodes[mn];
+
+
+                            CheckRes = Check2Out1In(nn1, nn2, mn);
+                            if (CheckRes == -1)
+                                continue;
+
+
+
+                            mDominatingSets[i].RemoveNodeFromDominating(nn1);
+                            mDominatingSets[i].RemoveNodeFromDominating(nn2);
+                            
+                            mDominatingSets[mnDom].RemoveNodeFromDominating(mn);
+                            mDominatingSets[i].AddNodeToDominating(mn);
+
+                            mUsedNodes[mn] = i;
+
+                            if (CheckRes == nn1)
+                            {
+                                //n1 free
+                                mUsedNodes[nn2] = mnDom;
+                                mUsedNodes[nn1] = -1;
+                                
+                                mDominatingSets[mnDom].AddNodeToDominating(nn2);
+                                mDominatingSetAvaillable.AddNodeToDominating(nn1);
+
+                                if (!mDominatingSets[mnDom].IsValid()) {
+                                    mnDom = mnDom;
+                                }
+
+                                if (!mDominatingSets[i].IsValid())
+                                {
+                                    i = i;
+                                }
+
+
+                            }
+                            else {
+                                //n2 free
+                                mUsedNodes[nn1] = mnDom;
+                                mUsedNodes[nn2] = -1;
+
+                                mDominatingSets[mnDom].AddNodeToDominating(nn1);
+                                mDominatingSetAvaillable.AddNodeToDominating(nn2);
+
+                                if (!mDominatingSets[mnDom].IsValid())
+                                {
+                                    mnDom = mnDom;
+                                }
+
+                                if (!mDominatingSets[i].IsValid())
+                                {
+                                    i = i;
+                                }
+
+
+
+                            }
+
+                            return true;
+                            
+                        }
+                    }
+
+                }
+            }
+
+
+            return false;
+        
+        }
+
+        public int Check2Out1In(int Dom1Node1,int Dom1Node2, int Dom2Node)
+        {
+
+            if (mUsedNodes[Dom1Node1] == -1)
+                return -1;
+            if (mUsedNodes[Dom1Node2] == -1)
+                return -1;
+            if (mUsedNodes[Dom2Node] == -1)
+                return -1;
+
+
+
+            DominatingSet cDom = mDominatingSets[mUsedNodes[Dom1Node1]]; 
+            List<int> UniqueCoveredDom1 = cDom.GetUniqueCoverForNodes(Dom1Node1, Dom1Node2);
+            
+
+            if (!mInstance.NodeCoversAllNodes(Dom2Node, UniqueCoveredDom1))
+                return -1;
+
+
+            List<int> UniqueCoveredDom2 = mDominatingSets[mUsedNodes[Dom2Node]].GetUniqueCoverForNode(Dom2Node);
+
+            if (mInstance.NodeCoversAllNodes(Dom1Node1, UniqueCoveredDom2)) {
+                //Free
+                return Dom1Node2;
+            }
+            if (mInstance.NodeCoversAllNodes(Dom1Node2, UniqueCoveredDom2))
+            {
+                //Free
+                return Dom1Node1;
+            }
+
+            return -1;
+        }
+
+
+        public bool CheckAllSwaps() {
+
+
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+
+                if (mUsedNodes[i] != -1) {
+                    foreach (int n in mAvailableNodes) {
+                        if (CheckSwap(i, n))
+                        {
+                            
+                            mDominatingSets[mUsedNodes[i]].RemoveNodeFromDominating(i);
+                            mDominatingSets[mUsedNodes[i]].AddNodeToDominating(n);
+
+
+                            mDominatingSetAvaillable.RemoveNodeFromDominating(n);
+                            mDominatingSetAvaillable.AddNodeToDominating(i);
+
+                            mUsedNodes[n] = mUsedNodes[i];
+                            mUsedNodes[i] = -1;
+                            return true;
+                        }
+                    }
+                
+                }
+            }
+
+            return false;
+        }
+
+
+        public MD_DSP_Solution(MD_DSP_Solution iSolution) {
+
+            mInstance = iSolution.mInstance;
+            mAvailableNodes = new List<int>(iSolution.mAvailableNodes);
+            mUsedNodes = new int[mInstance.NumberOfNodes];
+            Array.Copy(iSolution.mUsedNodes, mUsedNodes, mUsedNodes.Length);
+            mGenerator = iSolution.mGenerator;
+            mObjective = iSolution.mObjective;
+            mCurrentCovered = new bool[mInstance.NumberOfNodes];
+            mCurrentNumberOfNewNodeCovers = new int[mInstance.NumberOfNodes];
+            mDominatingSets = new List<DominatingSet>();
+
+            mDominatingSetAvaillable = new DominatingSet(iSolution.mDominatingSetAvaillable);
+            foreach (DominatingSet cDom in iSolution.mDominatingSets) {
+
+                mDominatingSets.Add(new DominatingSet(cDom));
+            }
+//            mNumNotCovered = iSolution.mNumNotCovered;
+
+        
+        }
+
+        public int CalculateObjective() {
+
+            mObjective = mDominatingSets.Count * 10000 + GetResidue();
+            return mObjective;
+        }
+
+        public void SetGenerator(Random iGenerator)
+        {
+
+            mGenerator = iGenerator;
+        }
+
+        public bool IsValid() {
+
+            int[] Appears = new int[mInstance.NumberOfNodes];
+
+
+            for (int i = 0; i < mDominatingSets.Count; i++) {
+
+                if (!mDominatingSets[i].IsValid())
+                {
+                    Console.WriteLine("Error Dominating set " + i + " Invalid");
+                    return false;
+                }
+
+                Array.Fill<int>(Appears, 0);
+
+                foreach(int n in   mDominatingSets[i].Nodes) {
+
+                    Appears[n]++;
+                }
+
+            }
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+
+                if (Appears[i] > 1)
+                {
+                    Console.WriteLine("***********Error Included Node More Than Once*****************");
+                    return false;
+                }
+            }
+
+
+            return true;
+        }
+
+        public MD_DSP_Solution() { 
+            mDominatingSets = new List<DominatingSet>();
+        }
+
+        public void AddDominating() {
+
+            int lDom = mDominatingSets.Count - 1;
+
+            foreach (int n in mDominatingSets[lDom].Nodes) {
+                mUsedNodes[n] = lDom;
+            }
+        }
+
+        public void AddDominating(DominatingSet A, List<int> Except = null)
+        {
+
+            mDominatingSets.Add(new DominatingSet(A));
+            DominatingSet cDom = mDominatingSets[mDominatingSets.Count - 1];
+            if (Except != null)
+            {
+                foreach (int n in Except)
+                {
+                    cDom.RemoveNodeFromDominating(n);
+                }
+            }
+            int lDom = mDominatingSets.Count - 1;
+
+            foreach (int n in mDominatingSets[lDom].Nodes)
+            {
+                mUsedNodes[n] = lDom;
+            }
+
+            if (Except != null)
+            {
+                foreach (int n in Except)
+                {
+
+                    mUsedNodes[n] = -1;
+                }
+            }
+        }
+
+        public void SetGraph(Graph iGraph) { 
+        
+            mInstance = iGraph;
+            mUsedNodes = new int[iGraph.NumberOfNodes];
+            Array.Fill<int>(mUsedNodes, -1);
+            mCurrentCovered = new bool[iGraph.NumberOfNodes];
+            Array.Fill<bool>(mCurrentCovered, false);
+            mAvailableNodes = new List<int>();
+
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+                mAvailableNodes.Add(i);
+            }
+            mCurrentNumberOfNewNodeCovers = new int[iGraph.NumberOfNodes];
+        }
+
+        public void InitNewDominating() {
+
+            mDominatingSets.Add(new DominatingSet(mInstance));
+            /*
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+                mCurrentNumberOfNewNodeCovers[i] = mDominatingSetAvaillable.NumberOfNewCoveredNodes[i];
+            }
+            Array.Fill<bool>(mCurrentCovered, false);
+            mNumNotCovered  = mInstance.NumberOfNodes;
+            mCurrentDominating = new List<int>();
+            mCurrentNumCovering = new int[mInstance.NumberOfNodes];
+            Array.Fill<int>(mCurrentNumCovering, 0);
+            */
+        }
+        public void SetStartNodes(List<int> Nodes) {
+
+            mDominatingSets[mDominatingSets.Count - 1].Init(Nodes);
+        
+        }
+        public bool AddNodeToDominating(int index, bool Availlable= true) {
+
+            if (Availlable)
+            {
+                if (!mDominatingSetAvaillable.RemoveNodeFromDominating(index))
+                    return false;
+            }
+
+            if (mDominatingSets[mDominatingSets.Count - 1].AddNodeToDominating(index))
+                return false;
+
+            return true;
+            /*
+            
+            if (!mCurrentCovered[index])
+            {
+                foreach (int rn in mInstance.GetEdgesForNode(index))
+                {
+                    mCurrentNumberOfNewNodeCovers[rn]--;
+                }
+                mNumNotCovered--;
+                mCurrentCovered[index] = true;
+            }
+
+            mCurrentNumCovering[index]++;
+
+            foreach (int cn in mInstance.GetEdgesForNode(index)) {
+                mCurrentNumCovering[cn]++;
+                if (!mCurrentCovered[cn])
+                {
+                    mCurrentCovered[cn] = true;
+                    foreach (int rn in mInstance.GetEdgesForNode(cn))
+                    {
+                        mCurrentNumberOfNewNodeCovers[rn]--;
+
+                    }
+                    mNumNotCovered--;
+                }
+            }
+
+            mUsedNodes[index] = mDominatingSets.Count;   
+            mAvailableNodes.Remove(index);
+            mCurrentDominating.Add(index);
+            */
+            return true;
+        }
+        public bool IsDominating() { 
+        
+            return mDominatingSets[mDominatingSets.Count-1].NumCovered == mInstance.NumberOfNodes;
+        }
+        public List<int> GetAvaillableThatCoverNewNodes() { 
+        
+            List<int>   Result = new List<int>();
+
+
+            foreach (int n in mAvailableNodes) {
+
+                if (mCurrentNumberOfNewNodeCovers[n]>0)
+                    Result.Add(n);
+            }
+
+            return Result;
+        }
+
+        public int GetRandomizedMaxCover()
+        {
+
+
+            RCL<int> cRCL = new RCL<int>(1);
+            List<int> Imp = new List<int>();
+            int cMin = int.MaxValue;
+            int cMax = int.MinValue;
+            double cVal;
+            double cMaxVal;
+
+            int SelectIndex = -1;
+            double Coef;
+
+            foreach (int n in mDominatingSetAvaillable.Nodes)
+            {
+
+                if (mDominatingSets[mDominatingSets.Count-1].NumberOfNewCoveredNodes[n] > 0) {
+
+                    cRCL.Add(n, mDominatingSets[mDominatingSets.Count - 1].NumberOfNewCoveredNodes[n]);
+
+                }
+            }
+
+            if (cRCL.CurrentSize == 0)
+                return -1;
+
+            return cRCL.GetCandidate(mGenerator.Next()%cRCL.CurrentSize);
+        }
+        public void SetAvaillable(List<int> iAvaillable) {
+
+            mAvailableNodes = iAvaillable;
+            mDominatingSetAvaillable = new DominatingSet(iAvaillable, mInstance);
+        }
+
+        public int GetResidue()
+        {
+            bool[] cCovered = new bool[mInstance.NumberOfNodes];
+            int Residue;
+            Array.Fill<bool>(cCovered, false);
+
+            foreach (int n in mAvailableNodes) {
+
+                cCovered[n] = true;
+                foreach (int cn in mInstance.GetEdgesForNode(n)) {
+
+                    cCovered[cn] = true;
+                }
+            }
+            Residue = 0;
+
+            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+
+                if (cCovered[i])
+                    Residue++;
+            }
+
+            return Residue;
+        }
+
+
+    }
+}
