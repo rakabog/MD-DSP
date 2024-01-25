@@ -26,6 +26,7 @@ namespace MD_DSP
         MD_DSP_SetPacking_Cplex mSetPackingSolver;
         DominatingSetHolder mDominatingSetHolder;
         long            mTimeLimit;
+        int             mMaxFullStag;
 
 
 
@@ -56,6 +57,13 @@ namespace MD_DSP
             get { return mTimeLimit; } 
             set {  mTimeLimit = value; }
         }
+        public int MaxFullStag
+        {
+            get { return mMaxFullStag; }
+            set {  mMaxFullStag = value; }
+
+        }
+
         public Stopwatch StopWatch
         {
             get { return mStopWatch; }
@@ -201,8 +209,8 @@ namespace MD_DSP
                 mIntermediateSolutions.Add(mBestSolution.Objective);
                 mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
-                Console.WriteLine(" ");
-                Console.WriteLine("Value :" + mBestSolution.Objective);
+//                Console.WriteLine(" ");
+                Console.WriteLine("Value :" + mBestSolution.Objective+ " Iter: "+ mNumberOfGeneratedSolutions+ " Thread :" + Thread.CurrentThread.ManagedThreadId);
                 return true;
             }
             if (nValue > mBestSolution.Objective)
@@ -211,8 +219,8 @@ namespace MD_DSP
                 mIntermediateSolutions.Add(mBestSolution.Objective);
                 mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
-                Console.WriteLine(" ");
-                Console.WriteLine("Value :" + mBestSolution.Objective);
+  //              Console.WriteLine(" ");
+                Console.WriteLine("Value :" + mBestSolution.Objective + " Iter: " + mNumberOfGeneratedSolutions +" Time: "+ (mStopWatch.ElapsedMilliseconds/(double)1000).ToString("0.00")+"  Thread :" + Thread.CurrentThread.ManagedThreadId);
                 return true;
             }
 
@@ -351,19 +359,23 @@ namespace MD_DSP
                     Console.Write(" " + i);
                 mNumberOfGeneratedSolutions++;
                 SolveGreedy();
+                
                 while (more)
                 {
-                    while (mSolution.ImproveSwap()) ;
-                    more = false;
-             /*       while (mSolution.CheckAll2Out1In())
-                    {
-                        more = true;
-                        while (mSolution.GenerateNewDominating()) ;
-                    }
-                /**/
+                    while (mSolution.ImproveSwap()) 
+                        ;
+                         more = false;
+                /*    
+                         while (mSolution.CheckAll2Out1In())
+                         {
+                             more = true;
+                             while (mSolution.GenerateNewDominating()) ;
+                         }
+                 /*   */
                 }
 
-                if(CheckBest())
+                /**/
+                if (CheckBest())
                     Console.WriteLine("New best iteration " + i); ;
 
                 mSolutionHolder.Add(mSolution);
@@ -375,13 +387,14 @@ namespace MD_DSP
             }
         }
 
-        public void SolveFixSet(int PopulationSize, int K, int MaxIterations, int MaxStag, double iGrowCoef = 1.2)
+        public void SolveFixSet(int PopulationSize, int K, int MaxIterations, int MaxStag, int MinSize)
         {
 
             List<int> SolutionIndexes = new List<int>();
             List<int> SelIndexes = new List<int>();
             int BaseIndex;
             int cK;
+            bool more = true;
             MD_DSP_Solution BaseSolution;
             //            KPFSCplex Solver;
             int Stag = 0;
@@ -391,11 +404,12 @@ namespace MD_DSP
             List<List<int>> FixSet;
             int cFixSizeSize;
             double FixCoef = 0.5;
+            bool extralocal = false;
             //            int cOldMaxBinVar;
             //            int temp;
 
-
-            mGrowCoef = iGrowCoef;
+            int FullStag = 0;
+            
             mStopWatch = new Stopwatch();
             mStopWatch.Start();
 
@@ -403,6 +417,7 @@ namespace MD_DSP
             MultiRun(PopulationSize);
 
             mNumberOfGeneratedSolutions = PopulationSize;
+            FullStag = 0;
             while (mNumberOfGeneratedSolutions < MaxIterations)
             {
              
@@ -432,45 +447,109 @@ namespace MD_DSP
 
                 }
                 cFixSizeSize = (int)(BaseSolution.TotalNodes()* (1 - FixCoef));
+                if (BaseSolution.TotalNodes()- cFixSizeSize < MinSize)
+                    cFixSizeSize = BaseSolution.TotalNodes() - MinSize;
+
 
                 FixSet = mSolutionHolder.GetFix(BaseIndex, SelIndexes, cFixSizeSize);
 //                MD_DSP_Problem.shuffle<List<int>>(FixSet, mGenerator);
                 SolveGreedyFix(FixSet,BaseSolution);
                 mSolution.CalculateObjective();
-                while (mSolution.ImproveSwap()) ;
 
 
+//               while (mSolution.ImproveSwap()) ;
+                
+                more = true;
+                while (more)
+                {
+                    while (mSolution.ImproveSwap()) ;
+                    more = false;
+/*
+                    if (extralocal)
+                    {
+                        while (mSolution.CheckAll2Out1In())
+                        {
+                            more = true;
+                            while (mSolution.GenerateNewDominating()) ;
+                        }
+                    }
+  */               
+                }
+                 /*   */
+                mSolution.CalculateObjective();
                 if (!mSolution.IsValid()) {
 
                     Console.WriteLine("Error after local");
                 }
-                CheckBest();
+                if (CheckBest()) {
+                //    Console.WriteLine("Fix Size: "+ cFixSizeSize);
+                }
                 AddIndex = mSolutionHolder.Add(mSolution);
 
                 if (AddIndex == -1) {
                     Stag++;
+                    FullStag++;
                     if (Stag >= MaxStag) {
 
                         FixCoef *= 0.5;
-                        if (FixCoef * BaseSolution.TotalNodes() < 10)
-                            FixCoef = 0.5;
+                    /*    if (FixCoef * BaseSolution.TotalNodes() < MinSize)
+                        {
+                            FixCoef /= 0.5;
+                            
+                          
+                        }
+                      */  
                         Stag = 0;
                     }
                 }
                 else {
-
+                    FullStag = 0;
                     Stag = 0;
                 }
-
+                
                 mNumberOfGeneratedSolutions++;
 
-                Console.WriteLine("Generated: "+ mNumberOfGeneratedSolutions+ " Current: " + mSolution.Objective + " Stag: " + Stag + " FixSet Size:" + cFixSizeSize + " Best: " + mBestSolution.Objective);
+                if (mNumberOfGeneratedSolutions >= MaxIterations)
+                    break;
+                if (mStopWatch.ElapsedMilliseconds > mTimeLimit)
+                    break;
+                if (FullStag > mMaxFullStag)
+                    break;
+
+//                Console.WriteLine("Generated: "+ mNumberOfGeneratedSolutions+ " Current: " + mSolution.Objective + " Stag: " + Stag + " FixSet Size:" + cFixSizeSize + " Best: " + mBestSolution.Objective);
 
                 //    SolveGreedyFix(FixSet);
-
             }
+
+            mIntermediateSolutions.Add(mBestSolution.Objective);
+            mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
+            mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
         }
-                
+
+        public void SaveIntermediate(string Filename)
+        {
+
+            StreamWriter File = new StreamWriter(Filename);
+
+            for (int i = 0; i < mIntermediateSolutions.Count; i++)
+            {
+
+                File.WriteLine(mIntermediateSolutions[i] + " " + mIntermediateSolutionsIterations[i] + " " + mIntermediateSolutionsTimes[i]);
+            }
+            File.Close();
+
+            /*
+            File = new StreamWriter(Filename + "IP");
+
+            for (int i = 0; i < mStagTrack.Count; i++)
+            {
+
+                File.WriteLine(mStagTrack[i]);
+            }
+            File.Close();
+            */
+        }
+
         public void SetPackingSolveFixSet(int NumInitSolutions, int PopulationSize, int K, int MaxIterations, int iMaxBinVar, int MaxStag, double MaxCalcTime, double iGrowCoef = 1.2)
         {
 

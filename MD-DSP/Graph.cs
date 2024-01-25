@@ -115,11 +115,11 @@ namespace MD_DSP
         }
 
 
-        public Graph(string Filename, string Type = "Type1")
+        public Graph(string Filename, string Type = "Rand")
         {
-            if (Type == "Type1")
+            if ((Type == "BR") || (Type == "WS"))
                 LoadBlumGraphType1(Filename);
-            if (Type == "Type2")
+            if (Type == "Rand")
                 LoadBlumGraphType2(Filename);
 
         }
