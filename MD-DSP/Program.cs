@@ -10,6 +10,7 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameWS = "watts_n324_k122_dim1_p0c2_16.graph";
 //string cFileNameWS = "watts_n109_k21_dim1_p0c2_13.graph";
 //string cFileNameWS = "watts_n984_k403_dim1_p0c2_17.graph";
+//string cFileNameWS = "watts_n621_k196_dim1_p0c2_12.graph";
 //string cFileNameWS = "watts_n241_k53_dim1_p0c2_8.graph";
 //string cFileNameWS = "watts_n208_k23_dim1_p0c2_6.graph";
 //string cFileNameWS = "watts_n753_k256_dim1_p0c2_12.graph";
@@ -17,16 +18,17 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameBr = "barabasi_n93_m28_7.graph";
 //string cFileNameBr = "barabasi_n225_m75_19.graph";
 //string cFileNameBr = "barabasi_n769_m177_4.graph";
-string cFileNameBr = "barabasi_n868_m87_20.graph";
+//string cFileNameBr = "barabasi_n868_m87_20.graph";
 //string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameBr = "barabasi_n868_m87_5.graph";
 //string cFileNameBr = "barabasi_n984_m403_18.graph";
-//string cFileNameBr = "barabasi_n934_m70_9.graph";
+string cFileNameBr = "barabasi_n967_m179_19.graph";
 //string cFileNameBr = "barabasi_n60_m22_15.graph";
 //string cFileNameBr = "barabasi_n76_m6_14.graph";
-//string cFileNameBr = "barabasi_n175_m29_4.graph";
+//string cFileNameBr = "barabasi_n175_m29_15.graph";
 //string cFileNameHam = "27_0.50_12.txt";
-//string cFileNameHam = "126_0.84_15.txt";
+//string cFileNameHam = "126_0.84_15.txt"
+//string cFileNameHam = "373_0.42_20.txt";
 //string cFileNameHam = "885_0.65_15.txt";
 //string cFileNameHam = "967_0.37_10.txt";
 //string cFileNameHam = "505_0.47_5.txt";
@@ -54,17 +56,35 @@ MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 //CplexSolver.GenerateModel(Test);
 //CplexSolver.Solve();
 
+cProblem = new MD_DSP_Problem();
 
 cProblem.SetInstance(Test);
-cProblem.InitRandomGenerator(0);
+cProblem.InitRandomGenerator(1);
 cProblem.InitTracking();
 cProblem.StartStopWatch();
 
 //cProblem.MultiRun(1000);
 cProblem.TimeLimit = 1000 * 600;
-cProblem.MaxFullStag = 1000;
-//cProblem.SolveFixSet(100, 5, 20000, 10,10);
+cProblem.MaxFullStag = 2000;
+//cProblem.SolveFixSet(100, 5, 30000, 10, 15);
 
+
+/*
+for (int i = 0; i < 10; i++)
+{
+    cProblem = new MD_DSP_Problem();
+
+    cProblem.SetInstance(Test);
+    cProblem.InitRandomGenerator(i);
+    cProblem.InitTracking();
+    cProblem.StartStopWatch();
+
+    //cProblem.MultiRun(1000);
+    cProblem.TimeLimit = 1000 * 600;
+    cProblem.MaxFullStag = 10000;
+    cProblem.SolveFixSet(100, 5, 30000, 10, 15);
+}
+*/
 //cProblem.GenerateDominatingSetsBasedOnSolutions();
 //cProblem.SetPackingSolveFixSet(10000, 20, 5, 10000, 15000, 10, 2);
 
@@ -74,13 +94,36 @@ cProblem.MaxFullStag = 1000;
 MD_DSP_Experiments Experiments = new MD_DSP_Experiments();
 
 
-//Experiments.GenerateTableShortPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\FSS\\ShortPaper\\", "ResShortPaper.txt");
+//Experiments.GenerateTableShortPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\FSS\\ShortPaper2\\", "ResShortPaper22.txt");
+
+
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand",true);
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR", true);
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS", true);
+
+
+//Experiments.PopulationSize = 200;
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand", false);
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR", false);
+Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS", false);
 /*
+
+Experiments.PopulationSize = 100;
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand");
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR");
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS");
-*/
 
+
+Experiments.PopulationSize = 200;
+Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand");
+Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR");
+Experiments.SolveAll("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS");
+
+
+
+/**/
+
+/*
 Experiments.PopulationSize = 100;
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\InShort\\Rand\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand");
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\InShort\\Br\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR");
@@ -92,17 +135,17 @@ Experiments.PopulationSize = 200;
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\InShort\\Rand\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand");
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\InShort\\Br\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR");
 Experiments.SolveAll("c:\\primeri\\MD-DSP\\InShort\\WS\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS");
-
+*/
 
 
 /**/
 
-MD_DSP_SetPacking_Cplex CplexSolverSetPacking = new MD_DSP_SetPacking_Cplex(cProblem.iDominatingSetHolder,Test);
+//MD_DSP_SetPacking_Cplex CplexSolverSetPacking = new MD_DSP_SetPacking_Cplex(cProblem.iDominatingSetHolder,Test);
 
 
-CplexSolverSetPacking.GenerateModel();
+//CplexSolverSetPacking.GenerateModel();
 
-CplexSolverSetPacking.TimeLimit = 600* 1000;
+//CplexSolverSetPacking.TimeLimit = 600* 1000;
 //CplexSolverSetPacking.Solve();
 
 

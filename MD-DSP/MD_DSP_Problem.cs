@@ -211,6 +211,11 @@ namespace MD_DSP
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
 //                Console.WriteLine(" ");
                 Console.WriteLine("Value :" + mBestSolution.Objective+ " Iter: "+ mNumberOfGeneratedSolutions+ " Thread :" + Thread.CurrentThread.ManagedThreadId);
+                if (!mBestSolution.IsValid()) {
+
+                    Console.WriteLine("*********Error New Best*********");
+                }
+
                 return true;
             }
             if (nValue > mBestSolution.Objective)
@@ -221,6 +226,13 @@ namespace MD_DSP
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
   //              Console.WriteLine(" ");
                 Console.WriteLine("Value :" + mBestSolution.Objective + " Iter: " + mNumberOfGeneratedSolutions +" Time: "+ (mStopWatch.ElapsedMilliseconds/(double)1000).ToString("0.00")+"  Thread :" + Thread.CurrentThread.ManagedThreadId);
+                if (!mBestSolution.IsValid())
+                {
+
+                    Console.WriteLine("*********Error New Best*********");
+                }
+
+
                 return true;
             }
 
@@ -346,6 +358,59 @@ namespace MD_DSP
             }
 
         }
+        public void SolveGRASP(int iNumRuns, bool UseLocal=true)
+        {
+            bool more;
+            int Stag = 0;
+
+
+            InitTracking();
+            mStopWatch = new Stopwatch();
+            mStopWatch.Start();
+
+            mSolutionHolder = new MD_DSP_SolutionHolder(100);
+            mSolutionHolder.Instance = mInstance;
+            mNumberOfGeneratedSolutions = 0;
+            
+            for (int i = 0; i < iNumRuns; i++)
+            {
+                mNumberOfGeneratedSolutions++;
+                more = UseLocal;
+                mNumberOfGeneratedSolutions++;
+                SolveGreedy();
+                mSolution.CalculateObjective();
+                while (more)
+                {
+                    while (mSolution.ImproveSwap())
+                    mSolution.CalculateObjective();
+                    more = false;
+                }
+
+                
+                if (CheckBest())
+                {
+                    Console.WriteLine("New best iteration " + i); ;
+                    Stag = 0;
+                }
+                else{
+                    Stag++;
+                }
+                if (Stag > mMaxFullStag) {
+
+                    break;
+                }
+                if (mStopWatch.ElapsedMilliseconds >= mTimeLimit)
+                    break;
+
+                mSolutionHolder.Add(mSolution);
+            }
+
+            mIntermediateSolutions.Add(mBestSolution.Objective);
+            mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
+            mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
+        }
+
+
 
 
         public void MultiRun(int iNumRuns) {
@@ -359,19 +424,25 @@ namespace MD_DSP
                     Console.Write(" " + i);
                 mNumberOfGeneratedSolutions++;
                 SolveGreedy();
-                
+                mSolution.CalculateObjective();
                 while (more)
                 {
                     while (mSolution.ImproveSwap()) 
                         ;
-                         more = false;
-                /*    
-                         while (mSolution.CheckAll2Out1In())
-                         {
+                    mSolution.CalculateObjective();
+                    more = false;
+                    /*     while (mSolution.ImprovePush()) {
+                             mSolution.CalculateObjective();
                              more = true;
-                             while (mSolution.GenerateNewDominating()) ;
                          }
-                 /*   */
+                         /*
+                              while (mSolution.CheckAll2Out1In())
+                              {
+                                  mSolution.CalculateObjective();
+                                  more = true;
+                                  while (mSolution.GenerateNewDominating()) ;
+                              }
+                      /*   */
                 }
 
                 /**/
@@ -404,7 +475,7 @@ namespace MD_DSP
             List<List<int>> FixSet;
             int cFixSizeSize;
             double FixCoef = 0.5;
-            bool extralocal = false;
+            bool extralocal =false;
             //            int cOldMaxBinVar;
             //            int temp;
 
@@ -447,8 +518,8 @@ namespace MD_DSP
 
                 }
                 cFixSizeSize = (int)(BaseSolution.TotalNodes()* (1 - FixCoef));
-                if (BaseSolution.TotalNodes()- cFixSizeSize < MinSize)
-                    cFixSizeSize = BaseSolution.TotalNodes() - MinSize;
+    //            if (BaseSolution.TotalNodes()- cFixSizeSize < MinSize)
+//                    cFixSizeSize = BaseSolution.TotalNodes() - MinSize;
 
 
                 FixSet = mSolutionHolder.GetFix(BaseIndex, SelIndexes, cFixSizeSize);
@@ -464,18 +535,18 @@ namespace MD_DSP
                 {
                     while (mSolution.ImproveSwap()) ;
                     more = false;
-/*
+                   
                     if (extralocal)
                     {
-                        while (mSolution.CheckAll2Out1In())
+                        while (mSolution.ImprovePush())
                         {
+                            mSolution.CalculateObjective();
                             more = true;
-                            while (mSolution.GenerateNewDominating()) ;
                         }
                     }
-  */               
+                    /*  */
                 }
-                 /*   */
+                /*   */
                 mSolution.CalculateObjective();
                 if (!mSolution.IsValid()) {
 
@@ -492,13 +563,13 @@ namespace MD_DSP
                     if (Stag >= MaxStag) {
 
                         FixCoef *= 0.5;
-                    /*    if (FixCoef * BaseSolution.TotalNodes() < MinSize)
+                      if (FixCoef * BaseSolution.TotalNodes() < MinSize)
                         {
                             FixCoef /= 0.5;
                             
                           
                         }
-                      */  
+                   /*   */  
                         Stag = 0;
                     }
                 }

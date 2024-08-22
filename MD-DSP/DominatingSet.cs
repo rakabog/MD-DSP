@@ -218,6 +218,7 @@ namespace MD_DSP
         public bool AddNodeToDominating(int index)
         {
 
+            
             if (mUsedNodes[index] == 1)
                 return false;
 
@@ -260,6 +261,70 @@ namespace MD_DSP
  
             return true;
         }
+        public bool AddNodeToDominating(int index, List<int> NodesOfInterest)
+        {
+            List<int> UseList;
+
+            if (mUsedNodes[index] == 1)
+                return false;
+
+
+            mNumberOfCoveringNodes[index]++;
+            mNodes.Add(index);
+
+            if (mNumberOfCoveringNodes[index] == 1)
+            {
+
+                mNumCovered++;
+                mNumberOfNewCoveredNodes[index]--;
+
+                if (mInstance.GetEdgesForNode(index).Count < NodesOfInterest.Count)
+                    UseList = mInstance.GetEdgesForNode(index);
+                else
+                    UseList = NodesOfInterest;
+                foreach (int rn in UseList)
+                {
+                    if(mInstance.IsAdjacent(rn, index))
+                        mNumberOfNewCoveredNodes[rn]--;
+                }
+
+            }
+
+
+
+            foreach (int n in mInstance.GetEdgesForNode(index))
+            {
+                mNumberOfCoveringNodes[n]++;
+                if (mNumberOfCoveringNodes[n] == 1)
+                {
+                    mNumCovered++;
+                    mNumberOfNewCoveredNodes[n]--;
+
+                    if (mInstance.GetEdgesForNode(n).Count < NodesOfInterest.Count)
+                        UseList = mInstance.GetEdgesForNode(n);
+                    else
+                        UseList = NodesOfInterest;
+
+
+
+                    foreach (int rn in UseList)
+                    {
+                        if (mInstance.IsAdjacent(rn, n))
+                            mNumberOfNewCoveredNodes[rn]--;
+                    }
+
+                }
+
+
+
+            }
+            mUsedNodes[index] = 1;
+
+            return true;
+        }
+
+
+
         public bool RemoveNodeFromDominating(int index)
         {
 

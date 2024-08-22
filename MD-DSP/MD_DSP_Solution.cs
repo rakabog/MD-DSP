@@ -53,13 +53,32 @@ namespace MD_DSP
             int tResidue;
             while (CheckAllSwaps())
             {
-                Result = Result || GenerateNewDominating();
-                tResidue = mDominatingSetAvaillable.NumCovered;
+                Result = true;
+                GenerateNewDominating();
+//                tResidue = mDominatingSetAvaillable.NumCovered;
             }
 
             while(GenerateNewDominating());
             return Result;
         }
+
+        public bool ImprovePush()
+        {
+
+            bool Result = false;
+            int tResidue;
+            while (CheckAllPushes())
+            {
+                Result = true;
+                GenerateNewDominating();
+                //tResidue = mDominatingSetAvaillable.NumCovered;
+            }
+
+            while (GenerateNewDominating()) ;
+            return Result;
+        }
+
+
         public void InitGreedy() {
             MD_DSP_Problem.shuffle<int>(mAvailableNodes, mGenerator);
 
@@ -393,6 +412,23 @@ namespace MD_DSP
             return true;
         }
         */
+        public bool CheckDominatingAfterSwap(int NodeInside, int NodeOutside, List<int> iInsideUniqueCover = null) {
+
+
+            int insideDom = mUsedNodes[NodeInside];
+
+            List<int> NotCoveredNodesInside;
+
+            if (iInsideUniqueCover == null)
+                NotCoveredNodesInside = mDominatingSets[insideDom].GetUniqueCoverForNode(NodeInside);
+            else
+                NotCoveredNodesInside = iInsideUniqueCover;
+
+            return mInstance.NodeCoversAllNodes(NodeOutside, NotCoveredNodesInside);
+                
+        }
+        
+
         public bool CheckSwap(int NodeInside, int NodeOutside, List<int> iInsideUniqueCover=null) {
 
             int insideDom = mUsedNodes[NodeInside];
@@ -430,6 +466,8 @@ namespace MD_DSP
 
             int CheckRes;
             int nn1, nn2;
+
+            int counter = 0;
             int mnDom;
             List<int> mnUniqueCover;
 
@@ -458,7 +496,7 @@ namespace MD_DSP
                                 continue;
 
 
-
+                            
                             mDominatingSets[i].RemoveNodeFromDominating(nn1);
                             mDominatingSets[i].RemoveNodeFromDominating(nn2);
                             
@@ -508,8 +546,9 @@ namespace MD_DSP
 
 
                             }
-
+                            
                             return true;
+  //                          counter++;
                             
                         }
                     }
@@ -601,25 +640,40 @@ namespace MD_DSP
 
             List<int> insideUniqueCover;
             List<int> cAllNodes = new List<int> ();
-//            int i;
+            List<int> Unnec;
+            int i;
 
-//            for (int ii = 0; ii < mInstance.NumberOfNodes; ii++)
-//                cAllNodes.Add(ii);
+            for (int ii = 0; ii < mInstance.NumberOfNodes; ii++)
+                cAllNodes.Add(ii);
 
             MD_DSP_Problem.shuffle<int>(cAllNodes, mGenerator);
-            for (int i = 0; i < mInstance.NumberOfNodes; i++) {
+            for (int ii = 0; ii < mInstance.NumberOfNodes; ii++) {
 
-//                i = cAllNodes[ii];
+                i = cAllNodes[ii];
                 if (mUsedNodes[i] != -1) {
 
                     insideUniqueCover = mDominatingSets[mUsedNodes[i]].GetUniqueCoverForNode(i);
-                    foreach (int n in mDominatingSetAvaillable.Nodes) {
-//                        foreach (int n in mAvailableNodes){
-                            if (CheckSwap(i, n, insideUniqueCover))
+                    //                    if ((mDominatingSetAvaillable.Nodes.Count != mAvailableNodes.Count) ||
+                    //                       (mDominatingSetAvaillable.Nodes.Except(mAvailableNodes).ToList().Count != 0))
+                    //                        i = i;
+
+
+                    foreach (int n in mDominatingSetAvaillable.Nodes)
+                    {
+                        //                        foreach (int n in mAvailableNodes){
+                        if (CheckSwap(i, n, insideUniqueCover))
                         {
                             
                             mDominatingSets[mUsedNodes[i]].RemoveNodeFromDominating(i);
                             mDominatingSets[mUsedNodes[i]].AddNodeToDominating(n);
+                            Unnec = mDominatingSets[mUsedNodes[i]].RemoveUnnecessaryNodes(mGenerator);
+                            if (Unnec.Count > 0) {
+
+                      //          Console.WriteLine("Removed Unnec");
+                                foreach(int ni in Unnec)
+                                   mUsedNodes[ni] = -1; ;
+                            }
+                                
 
 
                             mDominatingSetAvaillable.RemoveNodeFromDominating(n);
@@ -636,6 +690,94 @@ namespace MD_DSP
 
             return false;
         }
+
+        public bool CheckAllPushes()
+        {
+
+            List<int> insideNode1UniqueCover;
+            List<int> insideNode2UniqueCover;
+            List<int> NotCoveredNodesOutside;
+
+            List<int> cAllNodes = new List<int>();
+            int i,j;
+            int Added;
+            int Removed;
+
+            for (int ii = 0; ii < mInstance.NumberOfNodes; ii++)
+                cAllNodes.Add(ii);
+
+            MD_DSP_Problem.shuffle<int>(cAllNodes, mGenerator);
+            for (int ii = 0; ii < mInstance.NumberOfNodes; ii++)
+            {
+
+                i = cAllNodes[ii];
+                if (mUsedNodes[i] != -1)
+                {
+                    insideNode1UniqueCover = mDominatingSets[mUsedNodes[i]].GetUniqueCoverForNode(i);
+
+                    foreach (int n in mDominatingSetAvaillable.Nodes)
+                    {
+                        if (!CheckDominatingAfterSwap(i, n, insideNode1UniqueCover))
+                            continue;
+
+                        for (int jj = 0; jj < mInstance.NumberOfNodes; jj++)
+                        {
+                            if (jj == ii)
+                                continue;
+                            j = cAllNodes[jj];
+                            if (mUsedNodes[j] == -1)
+                                continue;
+                            if (mUsedNodes[j] == mUsedNodes[i])
+                                continue;
+                            insideNode2UniqueCover = mDominatingSets[mUsedNodes[j]].GetUniqueCoverForNode(j);
+
+                            if (!mDominatingSets[mUsedNodes[j]].NodeCoversAllNodes(i, insideNode2UniqueCover))
+                                continue;
+
+                            NotCoveredNodesOutside = mDominatingSetAvaillable.GetUniqueCoverForNode(n);
+                            Added = mDominatingSetAvaillable.NumberOfNewCoveredNodes[j];
+                            Removed = NotCoveredNodesOutside.Count;
+
+
+                            foreach (int rn in NotCoveredNodesOutside)
+                            {
+                                if ((rn == j) || (mInstance.IsAdjacent(rn, j)))
+                                    Removed--;
+                            }
+                            if (Added - Removed <= 0)
+                                continue;
+
+                            mDominatingSets[mUsedNodes[i]].RemoveNodeFromDominating(i);
+                            mDominatingSets[mUsedNodes[j]].RemoveNodeFromDominating(j);
+                            mDominatingSetAvaillable.RemoveNodeFromDominating(n);
+
+
+                            mDominatingSets[mUsedNodes[i]].AddNodeToDominating(n);
+                            mDominatingSets[mUsedNodes[j]].AddNodeToDominating(i);
+                            mDominatingSetAvaillable.AddNodeToDominating(j);
+
+                            int temp = mUsedNodes[n];
+
+                            mUsedNodes[n] = mUsedNodes[i];
+                            mUsedNodes[i] = mUsedNodes[j];
+                            mUsedNodes[j] = -1;
+
+                            if (!IsValid()) {
+                                i = i;
+                            }
+
+                            return true;
+                        }
+
+
+
+                    }
+                } 
+            }
+
+            return false;
+        }
+
 
 
         public MD_DSP_Solution(MD_DSP_Solution iSolution) {

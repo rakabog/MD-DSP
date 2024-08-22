@@ -298,6 +298,97 @@ namespace MD_DSP
 
         }
 
+        public void SolveAllGRASP(string iInputDirectory, string iOutputDirBase, string iType, bool UseLocal)
+        {
+
+            string OutputDir = iOutputDirBase + "\\" + iType + "\\GRASP\\";
+            string[] filePaths;
+            int ParallelInstances;
+            string InstanceName;
+            char[] Split = new char[] { '\\' };
+            string[] words;
+            if(UseLocal)
+                OutputDir = iOutputDirBase + "\\" + iType + "\\GRASP\\";
+            else
+                OutputDir = iOutputDirBase + "\\" + iType + "\\Greedy\\";
+
+            Graph Test;
+            MD_DSP_Problem cProblem;
+            mProblems = new List<MD_DSP_Problem>();
+
+            if (!System.IO.Directory.Exists(iOutputDirBase + "\\" + iType))
+            {
+                System.IO.Directory.CreateDirectory(iOutputDirBase + "\\" + iType);
+            }
+
+            if (!System.IO.Directory.Exists(OutputDir))
+            {
+                System.IO.Directory.CreateDirectory(OutputDir);
+            }
+
+            filePaths = Directory.GetFiles(iInputDirectory);
+
+            Array.Sort(filePaths);
+
+            int Current = 0;
+
+            words = filePaths[0].Split(Split);
+            InstanceName = words[words.Length - 1];
+            InstanceName.Replace(".txt", "");
+            InstanceName.Replace(".graph", "");
+
+
+            while (Current < filePaths.Length)
+            {
+
+                ParallelInstances = (int)Math.Min(mBachSize, filePaths.Length - Current);
+                mProblems.Clear();
+
+                for (int i = 0; i < ParallelInstances; i++)
+                {
+
+                    Test = new Graph(filePaths[i + Current], iType);
+
+                    cProblem = new MD_DSP_Problem();
+                    cProblem.SetInstance(Test);
+                    cProblem.InitRandomGenerator(0);
+                    cProblem.TimeLimit = mMaxTime;
+                    cProblem.MaxFullStag = mMaxTotalStag;
+                    mProblems.Add(cProblem);
+                }
+
+                Parallel.ForEach(mProblems, Prob =>
+                {
+
+                    Prob.InitTracking();
+                    Prob.StartStopWatch(); ;
+//                    Prob.SolveFixSet(mPopulationSize, mK, mMaxIterations, mMaxStag, mMinSize);
+                    Prob.SolveGRASP(mMaxIterations, UseLocal);
+                }
+                );
+
+                for (int i = 0; i < ParallelInstances; i++)
+                {
+
+                    words = filePaths[i + Current].Split(Split);
+                    InstanceName = words[words.Length - 1];
+                    InstanceName.Replace(".txt", "");
+                    InstanceName.Replace(".graph", "");
+
+
+                    mProblems[i].SaveIntermediate(OutputDir + "Res_" + InstanceName + ".txt");
+
+                }
+
+
+
+                Current += ParallelInstances;
+
+            }
+
+        }
+
+
     }
 }
 
