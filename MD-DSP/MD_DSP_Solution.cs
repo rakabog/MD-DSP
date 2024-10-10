@@ -1061,7 +1061,7 @@ namespace MD_DSP
             int SelectIndex = -1;
             double Coef;
 
-            foreach (int n in mDominatingSetAvaillable.Nodes)
+            foreach (int n in mDominatingSetAvaillable.Nodes) 
             {
 
                 for (int d = 0; d < mDominatingSets.Count; d++)

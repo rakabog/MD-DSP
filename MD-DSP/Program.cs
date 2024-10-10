@@ -63,7 +63,7 @@ cProblem.InitRandomGenerator(1);
 cProblem.InitTracking();
 cProblem.StartStopWatch();
 
-cProblem.MultiRun(1000);
+//cProblem.MultiRun(1000);
 cProblem.TimeLimit = 1000 * 600;
 cProblem.MaxFullStag = 2000;
 
