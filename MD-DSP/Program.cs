@@ -22,7 +22,7 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameBr = "barabasi_n868_m87_5.graph";
 //string cFileNameBr = "barabasi_n984_m403_18.graph";
-string cFileNameBr = "barabasi_n967_m179_19.graph";
+string cFileNameBr = "barabasi_n967_m179_4.graph";
 //string cFileNameBr = "barabasi_n60_m22_15.graph";
 //string cFileNameBr = "barabasi_n76_m6_14.graph";
 //string cFileNameBr = "barabasi_n175_m29_15.graph";
@@ -63,10 +63,19 @@ cProblem.InitRandomGenerator(1);
 cProblem.InitTracking();
 cProblem.StartStopWatch();
 
-//cProblem.MultiRun(1000);
+cProblem.MultiRun(1000);
 cProblem.TimeLimit = 1000 * 600;
 cProblem.MaxFullStag = 2000;
-//cProblem.SolveFixSet(100, 5, 30000, 10, 15);
+
+for (int i = 0; i < 100; i++)
+{
+    cProblem.SolveGreedyExpanded();
+    
+    
+}
+/**/
+
+cProblem.SolveFixSet(100, 5, 30000, 10, 15);
 
 
 /*
@@ -96,13 +105,14 @@ MD_DSP_Experiments Experiments = new MD_DSP_Experiments();
 
 //Experiments.GenerateTableShortPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\FSS\\ShortPaper2\\", "ResShortPaper22.txt");
 
-
+/*
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand",true);
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR", true);
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS", true);
-
+*/
 
 //Experiments.PopulationSize = 200;
+/*
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "Rand", false);
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "BR", false);
 Experiments.SolveAllGRASP("c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\", "c:\\primeri\\MD-DSP\\FSS\\Results\\", "WS", false);

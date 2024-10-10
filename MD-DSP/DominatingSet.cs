@@ -17,9 +17,16 @@ namespace MD_DSP
         int[] mUsedNodes;
         int[] mNumberOfCoveringNodes;
         int[] mNumberOfNewCoveredNodes;
+        bool mComplete;
 
         Graph mInstance;
 
+
+        public bool Complete
+        {
+            get { return mComplete; }
+            set { mComplete = value; }
+        }
         public int NumCovered {
 
             get { return mNumCovered; }
@@ -87,6 +94,7 @@ namespace MD_DSP
             Array.Fill<int>(mNumberOfNewCoveredNodes, 0);
 
             mNumCovered = 0;
+            mComplete = false;
             for (int i = 0; i < mInstance.NumberOfNodes; i++)
             {
                 mNumberOfNewCoveredNodes[i] = mInstance.GetEdgesForNode(i).Count + 1;

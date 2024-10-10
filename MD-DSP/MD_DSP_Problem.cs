@@ -297,14 +297,107 @@ namespace MD_DSP
             mSolution = new MD_DSP_Solution();
             mSolution.SetGraph(mInstance);
             mSolution.SetGenerator(mGenerator);
-
             mSolution.InitGreedy();
+
             while (mSolution.GenerateNewDominating());
+
+//            Console.WriteLine(mSolution.DominatingSets.Count);
             if (!mSolution.IsValid()) {
                 Console.WriteLine("Error Greedy");
             }
                 
         }
+
+        public void SolveGreedyExpanded() {
+
+            int[] cSel;
+            int counter = 0;
+            int delDom;
+            List<int> NotComplete = new List<int>();
+            List<int> Redundant;
+            int MinCover;
+            int MinCoverIndex;
+
+            mSolution = new MD_DSP_Solution();
+            mSolution.SetGraph(mInstance);
+            mSolution.SetGenerator(mGenerator);
+            mSolution.InitGreedyExpanded();
+
+
+            while (true)
+            {
+
+                cSel = mSolution.GetRandomizedMaxCoverAll();
+
+                while (cSel != null)
+                {
+
+                    
+                    if (mSolution.DominatingSets[cSel[1]].AddNodeToDominating(cSel[0]))
+                        mSolution.AvailableNodes.Remove(cSel[0]);
+
+
+
+
+                    if (mSolution.IsDominating(cSel[1]))
+                    {
+                        Redundant = mSolution.DominatingSets[cSel[1]].RemoveUnnecessaryNodes(mGenerator);
+                        mSolution.DominatingSets[cSel[1]].Complete = true;
+
+                        foreach(int n in Redundant)
+                            mSolution.AvailableNodes.Add(n);
+                    }
+                    cSel = mSolution.GetRandomizedMaxCoverAll();
+
+                }
+
+                counter = 0;
+                NotComplete.Clear();
+
+                for (int d = 0; d < mSolution.DominatingSets.Count; d++)
+                {
+
+                    if (!mSolution.DominatingSets[d].Complete)
+                        NotComplete.Add(d);
+                }
+
+                if (NotComplete.Count != 0)
+                {
+
+                    delDom = NotComplete[mGenerator.Next() % NotComplete.Count];
+
+                    MinCover = mSolution.DominatingSets[NotComplete[0]].NumCovered;
+                    MinCoverIndex = 0;
+
+
+
+                    for (int ii = 0; ii < NotComplete.Count; ii++) {
+
+                        if (MinCover > mSolution.DominatingSets[NotComplete[ii]].NumCovered) {
+
+                            MinCover = mSolution.DominatingSets[NotComplete[ii]].NumCovered;
+                            MinCoverIndex = ii;
+                        }
+                    }
+
+                    delDom = MinCoverIndex;
+                    foreach (int n in mSolution.DominatingSets[delDom].Nodes)
+                        mSolution.AvailableNodes.Add(n);
+
+                    mSolution.DominatingSets.RemoveAt(delDom);
+                }
+                else
+                    break;
+            }
+
+            Console.WriteLine(mSolution.DominatingSets.Count);
+
+
+            if (!mSolution.IsValid())
+                Console.WriteLine("Error Greedy Expand");
+
+        }
+
 
         public void SolveGreedyFix(List<List<int>> FixSet, MD_DSP_Solution BaseSolution)
         {
@@ -425,6 +518,7 @@ namespace MD_DSP
                 mNumberOfGeneratedSolutions++;
                 SolveGreedy();
                 mSolution.CalculateObjective();
+
                 while (more)
                 {
                     while (mSolution.ImproveSwap()) 

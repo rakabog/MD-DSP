@@ -98,6 +98,37 @@ namespace MD_DSP
         
         }
 
+        public List<int> GetNodesWithMinEdges() {
+
+            List<int> Result = new List<int>();
+            int MinEdges = int.MaxValue;
+
+
+            for (int i = 0; i < mNumberOfNodes; i++)
+            {
+                if (MinEdges > mEdgesForNode[i].Count)
+                {
+
+                    Result.Clear();
+                    Result.Add(i);
+                    MinEdges = mEdgesForNode[i].Count;
+                }
+                else {
+
+                    if (MinEdges == mEdgesForNode.Count()) { 
+                        
+                            Result.Add(i);
+                    }
+                
+                }
+
+            }
+
+
+            return Result;
+        }
+
+
         public bool NodeCoversAllNodes(int Node, List<int> NeedToCover)
         {
 

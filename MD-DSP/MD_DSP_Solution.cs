@@ -38,6 +38,7 @@ namespace MD_DSP
             return mInstance.NumberOfNodes - mDominatingSetAvaillable.Nodes.Count;
         }
 
+
         public int Objective
         {
             get { return mObjective; }
@@ -62,6 +63,13 @@ namespace MD_DSP
             return Result;
         }
 
+        public List<int> AvailableNodes { 
+            get { return mAvailableNodes; }
+            set { mAvailableNodes = value; }
+
+
+        }
+
         public bool ImprovePush()
         {
 
@@ -84,6 +92,43 @@ namespace MD_DSP
 
             mDominatingSetAvaillable = new DominatingSet(mAvailableNodes, mInstance);        
         }
+
+
+        public void InitGreedyExpanded()
+        {
+            MD_DSP_Problem.shuffle<int>(mAvailableNodes, mGenerator);
+
+            mDominatingSetAvaillable = new DominatingSet(mAvailableNodes, mInstance);
+            List<int> MinNodes = mInstance.GetNodesWithMinEdges();
+            int selected = MinNodes[mGenerator.Next() % MinNodes.Count];
+            List<int> selNeighbor = mInstance.GetEdgesForNode(selected);
+
+
+            InitNewDominating();
+            AddNodeToDominating(selected);
+            AddDominating();
+            
+
+
+            for (int i = 0; i < selNeighbor.Count; i++) {
+
+
+                
+                InitNewDominating();
+                AddNodeToDominating(selNeighbor[i]);
+                AddDominating();
+
+            }
+
+
+
+
+
+
+
+        }
+
+
 
         public void RemoveFixFromAvaillable(List<List<int>> Fix) {
 
@@ -974,6 +1019,14 @@ namespace MD_DSP
         
             return mDominatingSets[mDominatingSets.Count-1].NumCovered == mInstance.NumberOfNodes;
         }
+
+        public bool IsDominating(int Index)
+        {
+
+            return mDominatingSets[Index].NumCovered == mInstance.NumberOfNodes;
+        }
+
+
         public List<int> GetAvaillableThatCoverNewNodes() { 
         
             List<int>   Result = new List<int>();
@@ -987,6 +1040,58 @@ namespace MD_DSP
 
             return Result;
         }
+
+
+
+
+
+        public int[] GetRandomizedMaxCoverAll()
+        {
+
+
+            RCL<int[]> cRCL = new RCL<int[]>(1);
+            List<int> Imp = new List<int>();
+            int cMin = int.MaxValue;
+            int cMax = int.MinValue;
+            double cVal;
+            double cMaxVal;
+            int[] temp;
+            DominatingSet cDom;
+
+            int SelectIndex = -1;
+            double Coef;
+
+            foreach (int n in mDominatingSetAvaillable.Nodes)
+            {
+
+                for (int d = 0; d < mDominatingSets.Count; d++)
+                {
+
+                    cDom = mDominatingSets[d];
+                    if (!cDom.Complete)
+                    {
+                        if (cDom.NumberOfNewCoveredNodes[n] > 0)
+                        {
+
+                            temp = new int[2];
+
+                            temp[0] = n;
+                            temp[1] = d;
+                            cRCL.Add(temp, cDom.NumberOfNewCoveredNodes[n]);
+
+                        }
+                    }
+                }
+               
+            }
+
+            if (cRCL.CurrentSize == 0)
+                return null;
+
+            return cRCL.GetCandidate(mGenerator.Next() % cRCL.CurrentSize);
+        }
+
+
 
         public int GetRandomizedMaxCover()
         {
