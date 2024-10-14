@@ -70,6 +70,11 @@ namespace MD_DSP
 
         }
 
+        public DominatingSet DominatingSetAvailable {
+
+            get { return mDominatingSetAvaillable; }
+        }
+
         public bool ImprovePush()
         {
 
@@ -99,6 +104,7 @@ namespace MD_DSP
             MD_DSP_Problem.shuffle<int>(mAvailableNodes, mGenerator);
 
             mDominatingSetAvaillable = new DominatingSet(mAvailableNodes, mInstance);
+            
             List<int> MinNodes = mInstance.GetNodesWithMinEdges();
             int selected = MinNodes[mGenerator.Next() % MinNodes.Count];
             List<int> selNeighbor = mInstance.GetEdgesForNode(selected);
@@ -119,12 +125,7 @@ namespace MD_DSP
                 AddDominating();
 
             }
-
-
-
-
-
-
+/*            */
 
         }
 
@@ -188,6 +189,38 @@ namespace MD_DSP
             return true;
 
         }
+
+        public List<int> GetZeroCover() {
+        
+            List<int> result = new List<int>();
+            bool Covering = false;
+
+            for (int n = 0; n < mInstance.NumberOfNodes; n++)
+            {
+                Covering = false;
+
+                for (int d = 0; d < mDominatingSets.Count; d++)
+                {
+                    if (!mDominatingSets[d].Complete)
+                    {
+
+                        if ((mDominatingSets[d].NumberOfNewCoveredNodes[n] > 0) ||  (mDominatingSets[d].UsedNodes[n] == 1))
+                        {
+                            Covering = true;
+                            break;
+                        }
+                    }
+                    if (Covering)
+                        break;
+
+                }
+
+                if (!Covering)
+                    result.Add(n);
+            }
+                return result;
+        }
+
         public bool GenerateNewDominating() {
             List<int> RemovedNodes;
             if (mDominatingSetAvaillable.NumCovered < mInstance.NumberOfNodes)
@@ -514,170 +547,97 @@ namespace MD_DSP
 
             int counter = 0;
             int mnDom;
-            List<int> mnUniqueCover;
+            List<int> UniqueCover;
+            DominatingSet cDom;
+            List<int> MaxTwoCoverForN1;
 
 
-            for (int mn = 0; mn < mInstance.NumberOfNodes; mn++)
-            {
-                if (UsedNodes[mn] == -1)
-                    continue;
-                mnUniqueCover = mDominatingSets[UsedNodes[mn]].GetUniqueCoverForNode(mn);
 
-                for (int i = 0; i < mDominatingSets.Count; i++)
+                for (int d = 0; d < mDominatingSets.Count; d++)
                 {
-                    if (i == UsedNodes[mn])
-                        continue;
-                    for (int n1 = 0; n1 < mDominatingSets[i].Nodes.Count; n1++)
+                    cDom = mDominatingSets[d];
+
+                    for (int n1 = 0; n1 < mDominatingSets[d].Nodes.Count; n1++)
                     {
-                        for (int n2 = n1 + 1; n2 < mDominatingSets[i].Nodes.Count; n2++)
+
+                        nn1 = cDom.Nodes[n1];
+
+                        MaxTwoCoverForN1 = mDominatingSets[d].GetMaxTwoCoverForNode(nn1);
+
+                      //  MaxTwoCoverForN1 = null;
+
+                        for (int n2 = n1 + 1; n2 < mDominatingSets[d].Nodes.Count; n2++)
                         {
-                            nn1 = mDominatingSets[i].Nodes[n1];
-                            nn2 = mDominatingSets[i].Nodes[n2];
-                            mnDom = mUsedNodes[mn];
 
+                            nn2 = cDom.Nodes[n2];
 
-                            CheckRes = Check2Out1In(nn1, nn2, mn, mnUniqueCover);
-                            if (CheckRes == -1)
-                                continue;
+                            UniqueCover = cDom.GetUniqueCoverForNodes(nn1, nn2, MaxTwoCoverForN1);
 
-
-                            
-                            mDominatingSets[i].RemoveNodeFromDominating(nn1);
-                            mDominatingSets[i].RemoveNodeFromDominating(nn2);
-                            
-                            mDominatingSets[mnDom].RemoveNodeFromDominating(mn);
-                            mDominatingSets[i].AddNodeToDominating(mn);
-
-                            mUsedNodes[mn] = i;
-
-                            if (CheckRes == nn1)
+                            foreach (int outn in mDominatingSetAvaillable.Nodes)
                             {
-                                //n1 free
-                                mUsedNodes[nn2] = mnDom;
-                                mUsedNodes[nn1] = -1;
-                                
-                                mDominatingSets[mnDom].AddNodeToDominating(nn2);
-                                mDominatingSetAvaillable.AddNodeToDominating(nn1);
-
-                                if (!mDominatingSets[mnDom].IsValid()) {
-                                    mnDom = mnDom;
-                                }
-
-                                if (!mDominatingSets[i].IsValid())
+                                if (Check2Out1In(nn1, nn2, outn, UniqueCover))
                                 {
-                                    i = i;
+
+
+                                    mDominatingSets[d].RemoveNodeFromDominating(nn1);
+                                    mDominatingSets[d].RemoveNodeFromDominating(nn2);
+                                    mDominatingSets[d].AddNodeToDominating(outn);
+
+
+
+
+
+                                    mDominatingSetAvaillable.RemoveNodeFromDominating(outn);
+                                    mDominatingSetAvaillable.AddNodeToDominating(nn1);
+                                    mDominatingSetAvaillable.AddNodeToDominating(nn2);
+
+
+                                    mUsedNodes[outn] = d;
+                                    mUsedNodes[nn1] = -1;
+                                    mUsedNodes[nn2] = -1;
+
+                                return true;
+
                                 }
-
-
                             }
-                            else {
-                                //n2 free
-                                mUsedNodes[nn1] = mnDom;
-                                mUsedNodes[nn2] = -1;
-
-                                mDominatingSets[mnDom].AddNodeToDominating(nn1);
-                                mDominatingSetAvaillable.AddNodeToDominating(nn2);
-
-                                if (!mDominatingSets[mnDom].IsValid())
-                                {
-                                    mnDom = mnDom;
-                                }
-
-                                if (!mDominatingSets[i].IsValid())
-                                {
-                                    i = i;
-                                }
-
-
-
-                            }
-                            
-                            return true;
-  //                          counter++;
-                            
                         }
                     }
-
                 }
-            }
-
-
+                
             return false;
         
         }
 
-        public int Check2Out1In(int Dom1Node1, int Dom1Node2, int Dom2Node ,List<int> iUniqueCoveredDom2 = null)
+        public bool Check2Out1In(int DomNode1, int DomNode2, int OutNode ,List<int> iUniqueCoveredDom = null)
         {
 
-            if (mUsedNodes[Dom1Node1] == -1)
-                return -1;
-            if (mUsedNodes[Dom1Node2] == -1)
-                return -1;
-            if (mUsedNodes[Dom2Node] == -1)
-                return -1;
+            if (mUsedNodes[DomNode1] == -1)
+                return false;
+            if (mUsedNodes[DomNode2] == -1)
+                return false;
 
-            List<int> UniqueCoveredDom2;
+            if (mUsedNodes[DomNode1] != mUsedNodes[DomNode2])
+                return false;
+            if (mUsedNodes[OutNode] != -1)
+                return false;
 
 
-            if (iUniqueCoveredDom2 ==null)
-                UniqueCoveredDom2 = mDominatingSets[mUsedNodes[Dom2Node]].GetUniqueCoverForNode(Dom2Node);
+            DominatingSet cDom = mDominatingSets[mUsedNodes[DomNode1]];
+
+
+            List<int> UniqueCoveredDom;
+
+            if (iUniqueCoveredDom == null)
+                UniqueCoveredDom = cDom.GetUniqueCoverForNodes(DomNode1, DomNode2);
             else
-                UniqueCoveredDom2 = iUniqueCoveredDom2;
+                UniqueCoveredDom = iUniqueCoveredDom;
 
 
-            if (mInstance.NodeCoversAllNodes(Dom1Node1, UniqueCoveredDom2))
-            {
-                //Free
+            if (!mInstance.NodeCoversAllNodes(OutNode, UniqueCoveredDom))
+                return false;
+            else
+                return true;
 
-                DominatingSet cDom = mDominatingSets[mUsedNodes[Dom1Node1]];
-                List<int> UniqueCoveredDom1 = cDom.GetUniqueCoverForNodes(Dom1Node1, Dom1Node2);
-
-
-                if (!mInstance.NodeCoversAllNodes(Dom2Node, UniqueCoveredDom1))
-                    return -1;
-
-
-                return Dom1Node2;
-            }
-            else {
-
-                if (mInstance.NodeCoversAllNodes(Dom1Node2, UniqueCoveredDom2))
-                {
-                    DominatingSet cDom = mDominatingSets[mUsedNodes[Dom1Node1]];
-                    List<int> UniqueCoveredDom1 = cDom.GetUniqueCoverForNodes(Dom1Node1, Dom1Node2);
-
-
-                    if (!mInstance.NodeCoversAllNodes(Dom2Node, UniqueCoveredDom1))
-                        return -1;
-                    return Dom1Node1;
-                }
-
-            }
-            
-
-
-            /*
-
-            DominatingSet cDom = mDominatingSets[mUsedNodes[Dom1Node1]];
-            List<int> UniqueCoveredDom1 = cDom.GetUniqueCoverForNodes(Dom1Node1, Dom1Node2);
-            
-
-            if (!mInstance.NodeCoversAllNodes(Dom2Node, UniqueCoveredDom1))
-                return -1;
-
-
-
-            if (mInstance.NodeCoversAllNodes(Dom1Node1, UniqueCoveredDom2)) {
-                //Free
-                return Dom1Node2;
-            }
-            if (mInstance.NodeCoversAllNodes(Dom1Node2, UniqueCoveredDom2))
-            {
-                //Free
-                return Dom1Node1;
-            }
-            */
-            return -1;
         }
 
 
@@ -711,16 +671,23 @@ namespace MD_DSP
                             
                             mDominatingSets[mUsedNodes[i]].RemoveNodeFromDominating(i);
                             mDominatingSets[mUsedNodes[i]].AddNodeToDominating(n);
+            /*                
                             Unnec = mDominatingSets[mUsedNodes[i]].RemoveUnnecessaryNodes(mGenerator);
-                            if (Unnec.Count > 0) {
+                            
+                            if (Unnec.Count > 0)
+                            {
 
-                      //          Console.WriteLine("Removed Unnec");
-                                foreach(int ni in Unnec)
-                                   mUsedNodes[ni] = -1; ;
-                            }
-                                
+                    //            Console.WriteLine("Removed Unnec");
+                                foreach (int ni in Unnec)
+                                {
+                                    mUsedNodes[ni] = -1; 
+                                    mDominatingSetAvaillable.AddNodeToDominating(ni);
+                                }
 
 
+
+                            }       
+                           /* */
                             mDominatingSetAvaillable.RemoveNodeFromDominating(n);
                             mDominatingSetAvaillable.AddNodeToDominating(i);
 

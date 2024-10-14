@@ -1,7 +1,11 @@
-﻿using System;
+﻿using Microsoft.Win32.SafeHandles;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Diagnostics.Metrics;
 using System.Linq;
+using System.Net;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
@@ -209,7 +213,7 @@ namespace MD_DSP
                 mIntermediateSolutions.Add(mBestSolution.Objective);
                 mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
-//                Console.WriteLine(" ");
+                Console.WriteLine(" ");
                 Console.WriteLine("Value :" + mBestSolution.Objective+ " Iter: "+ mNumberOfGeneratedSolutions+ " Thread :" + Thread.CurrentThread.ManagedThreadId);
                 if (!mBestSolution.IsValid()) {
 
@@ -224,7 +228,7 @@ namespace MD_DSP
                 mIntermediateSolutions.Add(mBestSolution.Objective);
                 mIntermediateSolutionsIterations.Add(mNumberOfGeneratedSolutions);
                 mIntermediateSolutionsTimes.Add(mStopWatch.ElapsedMilliseconds);
-  //              Console.WriteLine(" ");
+                Console.WriteLine(" ");
                 Console.WriteLine("Value :" + mBestSolution.Objective + " Iter: " + mNumberOfGeneratedSolutions +" Time: "+ (mStopWatch.ElapsedMilliseconds/(double)1000).ToString("0.00")+"  Thread :" + Thread.CurrentThread.ManagedThreadId);
                 if (!mBestSolution.IsValid())
                 {
@@ -315,8 +319,9 @@ namespace MD_DSP
             int delDom;
             List<int> NotComplete = new List<int>();
             List<int> Redundant;
-            int MinCover;
-            int MinCoverIndex;
+            int MaxNodes;
+            int MaxNodesIndex;
+            List<int> cZeroCovering;
 
             mSolution = new MD_DSP_Solution();
             mSolution.SetGraph(mInstance);
@@ -335,7 +340,7 @@ namespace MD_DSP
                     
                     if (mSolution.DominatingSets[cSel[1]].AddNodeToDominating(cSel[0]))
                         mSolution.AvailableNodes.Remove(cSel[0]);
-
+                        
 
 
 
@@ -346,7 +351,18 @@ namespace MD_DSP
 
                         foreach(int n in Redundant)
                             mSolution.AvailableNodes.Add(n);
+                        
                     }
+/*                    
+                    cZeroCovering = mSolution.GetZeroCover();
+                    if (cZeroCovering.Count > 0) {
+
+                        mSolution.InitNewDominating();
+                        mSolution.AddNodeToDominating(cZeroCovering[mGenerator.Next() % cZeroCovering.Count]);
+                        mSolution.AddDominating();
+
+                    }
+                    /**/
                     cSel = mSolution.GetRandomizedMaxCoverAll();
 
                 }
@@ -366,21 +382,21 @@ namespace MD_DSP
 
                     delDom = NotComplete[mGenerator.Next() % NotComplete.Count];
 
-                    MinCover = mSolution.DominatingSets[NotComplete[0]].NumCovered;
-                    MinCoverIndex = 0;
+                    MaxNodes = mSolution.DominatingSets[NotComplete[0]].Nodes.Count;
+                    MaxNodesIndex = 0;
 
 
 
                     for (int ii = 0; ii < NotComplete.Count; ii++) {
 
-                        if (MinCover > mSolution.DominatingSets[NotComplete[ii]].NumCovered) {
+                        if (MaxNodes < mSolution.DominatingSets[NotComplete[ii]].Nodes.Count) {
 
-                            MinCover = mSolution.DominatingSets[NotComplete[ii]].NumCovered;
-                            MinCoverIndex = ii;
+                            MaxNodes = mSolution.DominatingSets[NotComplete[ii]].Nodes.Count;
+                            MaxNodesIndex = ii;
                         }
                     }
 
-                    delDom = MinCoverIndex;
+                    delDom = MaxNodesIndex;
                     foreach (int n in mSolution.DominatingSets[delDom].Nodes)
                         mSolution.AvailableNodes.Add(n);
 
@@ -508,35 +524,56 @@ namespace MD_DSP
 
         public void MultiRun(int iNumRuns) {
             bool more = true;
-
+            int Prev = -1;
+            int count;
             mSolutionHolder = new MD_DSP_SolutionHolder(100);
             mSolutionHolder.Instance = mInstance;
             for (int i = 0; i < iNumRuns; i++) {
                 more = true;
-                if (i % 10 == 0)
-                    Console.Write(" " + i);
+//                if (i % 10 == 0)
+//                    Console.Write(" " + i);
                 mNumberOfGeneratedSolutions++;
                 SolveGreedy();
                 mSolution.CalculateObjective();
-
+                count = 0;
                 while (more)
                 {
                     while (mSolution.ImproveSwap()) 
                         ;
                     mSolution.CalculateObjective();
+
+                    if (CheckBest()) 
+                        Console.WriteLine("New best iteration " + i + " count " + count); ;
+
+
                     more = false;
-                    /*     while (mSolution.ImprovePush()) {
+                    /*
+                    if ((count > 0) && (Prev < mSolution.Objective)) {
+                        Console.WriteLine("\nImproved by 2out "  + Prev +  "   "  + mSolution.Objective+ " at iteration " + i);
+                    }
+                    if ((count > 0) && (Prev >= mSolution.Objective))
+                    {
+                        Console.WriteLine("\nNo improved by 2 out" + i);
+                    }
+                    */
+               
+                    Prev = mSolution.Objective;
+                         while (mSolution.CheckAll2Out1In()) {
                              mSolution.CalculateObjective();
                              more = true;
-                         }
-                         /*
-                              while (mSolution.CheckAll2Out1In())
-                              {
-                                  mSolution.CalculateObjective();
-                                  more = true;
-                                  while (mSolution.GenerateNewDominating()) ;
-                              }
-                      /*   */
+                        
+                //        if (!mSolution.IsValid()) {
+//                            Console.WriteLine("Error 2 out 1 in ");
+//                                }
+
+                            if (CheckBest())
+                                Console.WriteLine("New best iteration " + i + " count " + count); ;
+
+                    }
+                    /**/
+                    while (mSolution.GenerateNewDominating()) ;
+                    count++;
+                    /*   */
                 }
 
                 /**/
@@ -586,6 +623,7 @@ namespace MD_DSP
             while (mNumberOfGeneratedSolutions < MaxIterations)
             {
              
+               //Console.WriteLine(mNumberOfGeneratedSolutions);
                 SolutionIndexes.Clear();
                 for (int j = 0; j < mSolutionHolder.GetNumSolutions(); j++)
                 {
@@ -641,6 +679,8 @@ namespace MD_DSP
                     /*  */
                 }
                 /*   */
+//                mSolution.CalculateObjective();
+//                mSolution.GenerateNewDominating();
                 mSolution.CalculateObjective();
                 if (!mSolution.IsValid()) {
 

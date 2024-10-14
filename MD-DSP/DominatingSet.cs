@@ -388,12 +388,32 @@ namespace MD_DSP
             }
             return Result;
         }
-        public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2)
+
+        public List<int> GetMaxTwoCoverForNode(int InsideNode)
         {
 
             List<int> Result = new List<int>();
-            List<int> TwoUnique = new List<int>(); 
 
+            if ((mNumberOfCoveringNodes[InsideNode] == 1) || (mNumberOfCoveringNodes[InsideNode] == 1))
+                Result.Add(InsideNode);
+            foreach (int n in mInstance.GetEdgesForNode(InsideNode))
+            {
+
+                if ((mNumberOfCoveringNodes[n] == 1) || (mNumberOfCoveringNodes[n] == 2))
+                {
+                    Result.Add(n);
+                }
+            }
+            return Result;
+        }
+
+
+        public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2, List<int> iMaxTwoCoverForNode1=null)
+        {
+
+            List<int> Result = new List<int>();
+            List<int> TwoUnique = new List<int>();
+            List<int> CheckNodes ;
 
 
             if (mNumberOfCoveringNodes[InsideNode1] == 1)
@@ -407,21 +427,30 @@ namespace MD_DSP
                 Result.Add(InsideNode2);
 
 
+            if (iMaxTwoCoverForNode1 == null)
+                CheckNodes = mInstance.GetEdgesForNode(InsideNode1);
+            else
+                CheckNodes = iMaxTwoCoverForNode1;
 
-            foreach (int n in mInstance.GetEdgesForNode(InsideNode1))
+
+
+            foreach (int n in CheckNodes)
             {
 
                 if (mNumberOfCoveringNodes[n] == 1)
                 {
                     Result.Add(n);
                 }
-                if (mNumberOfCoveringNodes[n] == 2)
+                else
                 {
-                    if ((n != InsideNode2) || mInstance.IsAdjacent(n, InsideNode2))
+                    if (mNumberOfCoveringNodes[n] == 2)
                     {
-                        Result.Add(n);
-                    }
+                        if ((n != InsideNode2) && mInstance.IsAdjacent(n, InsideNode2))
+                        {
+                            Result.Add(n);
+                        }
 
+                    }
                 }
 
             }
