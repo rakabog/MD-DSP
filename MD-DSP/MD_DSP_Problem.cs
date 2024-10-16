@@ -15,7 +15,8 @@ namespace MD_DSP
 {
     internal class MD_DSP_Problem
     {
-        public enum MD_DSP_Heuristic { Random=0, MaxCover=1};
+        public enum MD_DSP_Heuristic { Random = 0, MaxCover = 1 };
+        public enum MD_DSP_Local { None = 0, Swap = 1, SwapWith2Out1In = 2 };
         Graph mInstance;
         Random mGenerator;
         MD_DSP_SolutionHolder mSolutionHolder;
@@ -26,23 +27,31 @@ namespace MD_DSP
 
         MD_DSP_Solution mBestSolution;
 
-        MD_DSP_Cplex    mSolver;
+        MD_DSP_Cplex mSolver;
         MD_DSP_SetPacking_Cplex mSetPackingSolver;
         DominatingSetHolder mDominatingSetHolder;
-        long            mTimeLimit;
-        int             mMaxFullStag;
+        long mTimeLimit;
+        int mMaxFullStag;
 
 
 
-        Stopwatch       mStopWatch;
-        int             mNumberOfGeneratedSolutions;
-        double          mGrowCoef;
-        
+        Stopwatch mStopWatch;
+        int mNumberOfGeneratedSolutions;
+        double mGrowCoef;
+
 
 
         List<int> mIntermediateSolutions;
         List<long> mIntermediateSolutionsTimes;
         List<long> mIntermediateSolutionsIterations;
+        MD_DSP_Local mLocalSearchType;
+
+
+        public MD_DSP_Local LocalSeachType{
+
+            get { return mLocalSearchType; }
+            set { mLocalSearchType = value; }
+        }
 
         public DominatingSetHolder iDominatingSetHolder{
 
@@ -668,17 +677,8 @@ namespace MD_DSP
                     while (mSolution.ImproveSwap()) ;
                     more = false;
                    
-                    if (extralocal)
-                    {
-                        while (mSolution.ImprovePush())
-                        {
-                            mSolution.CalculateObjective();
-                            more = true;
-                        }
-                    }
-                    /*  */
+                   
                 }
-                /*   */
 //                mSolution.CalculateObjective();
 //                mSolution.GenerateNewDominating();
                 mSolution.CalculateObjective();
@@ -721,9 +721,6 @@ namespace MD_DSP
                 if (FullStag > mMaxFullStag)
                     break;
 
-//                Console.WriteLine("Generated: "+ mNumberOfGeneratedSolutions+ " Current: " + mSolution.Objective + " Stag: " + Stag + " FixSet Size:" + cFixSizeSize + " Best: " + mBestSolution.Objective);
-
-                //    SolveGreedyFix(FixSet);
             }
 
             mIntermediateSolutions.Add(mBestSolution.Objective);
