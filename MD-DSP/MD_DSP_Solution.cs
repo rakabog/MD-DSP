@@ -51,12 +51,10 @@ namespace MD_DSP
         public bool ImproveSwap() {
 
             bool Result = false;
-            int tResidue;
             while (CheckAllSwaps())
             {
                 Result = true;
                 GenerateNewDominating();
-//                tResidue = mDominatingSetAvaillable.NumCovered;
             }
 
             while(GenerateNewDominating());
@@ -550,19 +548,29 @@ namespace MD_DSP
             List<int> UniqueCover;
             DominatingSet cDom;
             List<int> MaxTwoCoverForN1;
+            List<int>[] AllOneCover;
+            List<int>[] AllTwoCover;
 
 
-
-                for (int d = 0; d < mDominatingSets.Count; d++)
+            for (int d = 0; d < mDominatingSets.Count; d++)
                 {
                     cDom = mDominatingSets[d];
+
+                    AllOneCover = new List<int>[mDominatingSets[d].Nodes.Count];
+                    AllTwoCover = new List<int>[mDominatingSets[d].Nodes.Count];
+
+                    for (int n = 0; n < mDominatingSets[d].Nodes.Count; n++) {
+                        AllOneCover[n] = new List<int>();
+                        AllTwoCover[n] = new List<int>();
+                        cDom.GetOneAndTwoCoverForNode(cDom.Nodes[n],  out AllOneCover[n],  out AllTwoCover[n]);
+                    }
 
                     for (int n1 = 0; n1 < mDominatingSets[d].Nodes.Count; n1++)
                     {
 
                         nn1 = cDom.Nodes[n1];
 
-                        MaxTwoCoverForN1 = mDominatingSets[d].GetMaxTwoCoverForNode(nn1);
+//                        MaxTwoCoverForN1 = mDominatingSets[d].GetMaxTwoCoverForNode(nn1);
 
                       //  MaxTwoCoverForN1 = null;
 
@@ -571,7 +579,7 @@ namespace MD_DSP
 
                             nn2 = cDom.Nodes[n2];
 
-                            UniqueCover = cDom.GetUniqueCoverForNodes(nn1, nn2, MaxTwoCoverForN1);
+                            UniqueCover = cDom.GetUniqueCoverForNodes(nn1, nn2, AllOneCover[n1], AllTwoCover[n1], AllOneCover[n2]);
 
                             foreach (int outn in mDominatingSetAvaillable.Nodes)
                             {
@@ -608,7 +616,7 @@ namespace MD_DSP
         
         }
 
-        public bool Check2Out1In(int DomNode1, int DomNode2, int OutNode ,List<int> iUniqueCoveredDom = null)
+        public bool Check2Out1In(int DomNode1, int DomNode2, int OutNode ,List<int> iUniqueCoveredDom)
         {
 
             if (mUsedNodes[DomNode1] == -1)
@@ -627,9 +635,6 @@ namespace MD_DSP
 
             List<int> UniqueCoveredDom;
 
-            if (iUniqueCoveredDom == null)
-                UniqueCoveredDom = cDom.GetUniqueCoverForNodes(DomNode1, DomNode2);
-            else
                 UniqueCoveredDom = iUniqueCoveredDom;
 
 

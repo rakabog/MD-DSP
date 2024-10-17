@@ -17,6 +17,8 @@ namespace MD_DSP
     {
         public enum MD_DSP_Heuristic { Random = 0, MaxCover = 1 };
         public enum MD_DSP_Local { None = 0, Swap = 1, SwapWith2Out1In = 2 };
+        public enum MD_DSP_Metaheuristic { GRASP = 0, FSS = 1 };
+
         Graph mInstance;
         Random mGenerator;
         MD_DSP_SolutionHolder mSolutionHolder;
@@ -44,7 +46,18 @@ namespace MD_DSP
         List<int> mIntermediateSolutions;
         List<long> mIntermediateSolutionsTimes;
         List<long> mIntermediateSolutionsIterations;
+        
         MD_DSP_Local mLocalSearchType;
+        MD_DSP_Metaheuristic mMetaheuristicType;
+
+
+        public MD_DSP_Metaheuristic MetaheuristicType
+        {
+
+            get { return mMetaheuristicType; }
+            set { mMetaheuristicType = value; }
+        }
+
 
 
         public MD_DSP_Local LocalSeachType{
@@ -304,6 +317,9 @@ namespace MD_DSP
             mSolutionHolder.Generator = mGenerator;
         }
 
+
+        
+
         public void SolveGreedy() {
 
 
@@ -476,11 +492,17 @@ namespace MD_DSP
             }
 
         }
+
+        public void ResetBestSolution() {
+
+            mBestSolution = null;
+        }
         public void SolveGRASP(int iNumRuns, bool UseLocal=true)
         {
             bool more;
             int Stag = 0;
 
+            ResetBestSolution();
 
             InitTracking();
             mStopWatch = new Stopwatch();
@@ -493,18 +515,9 @@ namespace MD_DSP
             for (int i = 0; i < iNumRuns; i++)
             {
                 mNumberOfGeneratedSolutions++;
-                more = UseLocal;
-                mNumberOfGeneratedSolutions++;
                 SolveGreedy();
                 mSolution.CalculateObjective();
-                while (more)
-                {
-                    while (mSolution.ImproveSwap())
-                    mSolution.CalculateObjective();
-                    more = false;
-                }
-
-                
+                LocalSearch();
                 if (CheckBest())
                 {
                     Console.WriteLine("New best iteration " + i); ;
@@ -529,74 +542,67 @@ namespace MD_DSP
         }
 
 
+        public void LocalSearchSwap()
+        {
+
+            while (mSolution.ImproveSwap());
 
 
-        public void MultiRun(int iNumRuns) {
+
+
+        }
+
+        public void LocalSearchSwapWith2Out1in()
+        {
             bool more = true;
-            int Prev = -1;
-            int count;
-            mSolutionHolder = new MD_DSP_SolutionHolder(100);
-            mSolutionHolder.Instance = mInstance;
-            for (int i = 0; i < iNumRuns; i++) {
-                more = true;
-//                if (i % 10 == 0)
-//                    Console.Write(" " + i);
-                mNumberOfGeneratedSolutions++;
-                SolveGreedy();
+            MD_DSP_Solution cBest=null;
+            int cBestObj = int.MinValue;
+            while (more)
+            {
+                LocalSearchSwap();
                 mSolution.CalculateObjective();
-                count = 0;
-                while (more)
+
+                if (cBestObj < mSolution.Objective)
                 {
-                    while (mSolution.ImproveSwap()) 
-                        ;
+                    cBest = new MD_DSP_Solution(mSolution);
+                    cBestObj = mSolution.Objective;
+                }
+                more = false;
+
+                while (mSolution.CheckAll2Out1In())
+                {
                     mSolution.CalculateObjective();
+                    more = true;
 
-                    if (CheckBest()) 
-                        Console.WriteLine("New best iteration " + i + " count " + count); ;
-
-
-                    more = false;
-                    /*
-                    if ((count > 0) && (Prev < mSolution.Objective)) {
-                        Console.WriteLine("\nImproved by 2out "  + Prev +  "   "  + mSolution.Objective+ " at iteration " + i);
-                    }
-                    if ((count > 0) && (Prev >= mSolution.Objective))
+                    if (cBestObj < mSolution.Objective)
                     {
-                        Console.WriteLine("\nNo improved by 2 out" + i);
+                        cBest = new MD_DSP_Solution(mSolution);
+                        cBestObj = mSolution.Objective;
                     }
-                    */
-               
-                    Prev = mSolution.Objective;
-                         while (mSolution.CheckAll2Out1In()) {
-                             mSolution.CalculateObjective();
-                             more = true;
-                        
-                //        if (!mSolution.IsValid()) {
-//                            Console.WriteLine("Error 2 out 1 in ");
-//                                }
-
-                            if (CheckBest())
-                                Console.WriteLine("New best iteration " + i + " count " + count); ;
-
-                    }
-                    /**/
-                    while (mSolution.GenerateNewDominating()) ;
-                    count++;
-                    /*   */
                 }
+            }
 
-                /**/
-                if (CheckBest())
-                    Console.WriteLine("New best iteration " + i); ;
+            mSolution = cBest;
+        }
 
-                mSolutionHolder.Add(mSolution);
-                /*
-                foreach (DominatingSet Dom in mSolution.DominatingSets) { 
-                    mDominatingSetHolder.AddDominatingSet(Dom);
-                }
-                */
+
+
+            public void LocalSearch() {
+            switch (mLocalSearchType) {
+                case MD_DSP_Local.Swap: 
+                    LocalSearchSwap(); 
+                    break;
+                case MD_DSP_Local.SwapWith2Out1In:
+                    LocalSearchSwapWith2Out1in();
+                    break;
+
+
             }
         }
+
+
+
+
 
         public void SolveFixSet(int PopulationSize, int K, int MaxIterations, int MaxStag, int MinSize)
         {
@@ -625,7 +631,7 @@ namespace MD_DSP
             mStopWatch.Start();
 
 
-            MultiRun(PopulationSize);
+            SolveGRASP(PopulationSize);
 
             mNumberOfGeneratedSolutions = PopulationSize;
             FullStag = 0;
@@ -667,20 +673,7 @@ namespace MD_DSP
 //                MD_DSP_Problem.shuffle<List<int>>(FixSet, mGenerator);
                 SolveGreedyFix(FixSet,BaseSolution);
                 mSolution.CalculateObjective();
-
-
-//               while (mSolution.ImproveSwap()) ;
-                
-                more = true;
-                while (more)
-                {
-                    while (mSolution.ImproveSwap()) ;
-                    more = false;
-                   
-                   
-                }
-//                mSolution.CalculateObjective();
-//                mSolution.GenerateNewDominating();
+                LocalSearch();
                 mSolution.CalculateObjective();
                 if (!mSolution.IsValid()) {
 

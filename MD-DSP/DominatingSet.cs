@@ -394,7 +394,7 @@ namespace MD_DSP
 
             List<int> Result = new List<int>();
 
-            if ((mNumberOfCoveringNodes[InsideNode] == 1) || (mNumberOfCoveringNodes[InsideNode] == 1))
+            if ((mNumberOfCoveringNodes[InsideNode] == 1) || (mNumberOfCoveringNodes[InsideNode] == 2))
                 Result.Add(InsideNode);
             foreach (int n in mInstance.GetEdgesForNode(InsideNode))
             {
@@ -407,13 +407,51 @@ namespace MD_DSP
             return Result;
         }
 
+        public void GetOneAndTwoCoverForNode(int InsideNode, out List<int> OneCover, out List<int> TwoCover)
+        {
 
-        public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2, List<int> iMaxTwoCoverForNode1=null)
+            OneCover = new List<int>();
+            TwoCover = new List<int>();
+
+            if (mNumberOfCoveringNodes[InsideNode] == 1)
+            {
+                OneCover.Add(InsideNode);
+            }
+            else
+            {
+                if (mNumberOfCoveringNodes[InsideNode] == 2)
+                    OneCover.Add(InsideNode);
+            }
+            foreach (int n in mInstance.GetEdgesForNode(InsideNode))
+            {
+
+                if (mNumberOfCoveringNodes[n] == 1)
+                {
+                    OneCover.Add(n);
+                }
+                else
+                {
+
+                    if (mNumberOfCoveringNodes[n] == 2)
+                    {
+                        TwoCover.Add(n);
+                    }
+
+                }
+
+            }
+        }
+
+
+
+        public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2, List<int> OneCover1, List<int> TwoCover1,
+                                                                                  List<int> OneCover2)
         {
 
             List<int> Result = new List<int>();
             List<int> TwoUnique = new List<int>();
-            List<int> CheckNodes ;
+            List<int> CheckNodesOne;
+            List<int> CheckNodesTwo;
 
 
             if (mNumberOfCoveringNodes[InsideNode1] == 1)
@@ -427,41 +465,30 @@ namespace MD_DSP
                 Result.Add(InsideNode2);
 
 
-            if (iMaxTwoCoverForNode1 == null)
-                CheckNodes = mInstance.GetEdgesForNode(InsideNode1);
+            if (OneCover1 == null)
+                CheckNodesOne = mInstance.GetEdgesForNode(InsideNode1);
             else
-                CheckNodes = iMaxTwoCoverForNode1;
+                CheckNodesOne = OneCover1;
+
+            if (TwoCover1 == null)
+                CheckNodesTwo = mInstance.GetEdgesForNode(InsideNode1);
+            else
+                CheckNodesTwo = TwoCover1;
 
 
+            Result.AddRange(CheckNodesOne);
 
-            foreach (int n in CheckNodes)
-            {
 
-                if (mNumberOfCoveringNodes[n] == 1)
+            foreach (int n in CheckNodesTwo) {
+
+                if ((n != InsideNode2) && mInstance.IsAdjacent(n, InsideNode2))
                 {
                     Result.Add(n);
-                }
-                else
-                {
-                    if (mNumberOfCoveringNodes[n] == 2)
-                    {
-                        if ((n != InsideNode2) && mInstance.IsAdjacent(n, InsideNode2))
-                        {
-                            Result.Add(n);
-                        }
-
-                    }
                 }
 
             }
 
-            foreach (int n in mInstance.GetEdgesForNode(InsideNode2)) {
-
-                if (mNumberOfCoveringNodes[n] == 1) 
-                {
-                    Result.Add(n);
-                }
-            }
+            Result.AddRange(OneCover2);
 
 
             return Result;
@@ -540,5 +567,6 @@ namespace MD_DSP
 
     }
 }
+
 
 

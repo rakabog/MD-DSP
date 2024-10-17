@@ -7,27 +7,27 @@ string cDirectoryHam = "c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hamme
 string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\";
 //string cFileNameWS = "watts_n27_k7_dim1_p0c2_1.graph";
 //string cFileNameWS = "watts_n291_k77_dim1_p0c2_14.graph";
-// string cFileNameWS = "watts_n324_k122_dim1_p0c2_16.graph";
+ //string cFileNameWS = "watts_n324_k122_dim1_p0c2_1.graph";
 //string cFileNameWS = "watts_n109_k21_dim1_p0c2_13.graph";
 //string cFileNameWS = "watts_n984_k403_dim1_p0c2_17.graph";
 //string cFileNameWS = "watts_n621_k196_dim1_p0c2_12.graph";
 //string cFileNameWS = "watts_n241_k53_dim1_p0c2_8.graph";
 //string cFileNameWS = "watts_n208_k23_dim1_p0c2_6.graph";
 //string cFileNameWS = "watts_n753_k256_dim1_p0c2_12.graph";
-//string cFileNameWS = "watts_n967_k179_dim1_p0c2_2.graph";
+string cFileNameWS = "watts_n967_k179_dim1_p0c2_2.graph";
 //string cFileNameBr = "barabasi_n93_m28_7.graph";
 //string cFileNameBr = "barabasi_n225_m75_19.graph";
 //string cFileNameBr = "barabasi_n769_m177_4.graph";
 //string cFileNameBr = "barabasi_n868_m87_20.graph";
 //string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameBr = "barabasi_n868_m87_5.graph";
-//string cFileNameBr = "barabasi_n984_m403_18.graph"
+//string cFileNameBr = "barabasi_n984_m403_18.graph";
 //string cFileNameBr = "barabasi_n967_m179_19.graph";
-//string cFileNameBr = "barabasi_n60_m22_15.graph";
+//string cFileNameBr = "barabasi_n60_m22_10.graph";
 //string cFileNameBr = "barabasi_n76_m6_14.graph";
-//string cFileNameBr = "barabasi_n175_m29_15.graph";
+//string cFileNameBr = "barabasi_n175_m29_1.graph";
 //string cFileNameHam = "27_0.50_12.txt";
-string cFileNameHam = "126_0.84_15.txt";
+//string cFileNameHam = "126_0.84_15.txt";
 //string cFileNameHam = "373_0.42_20.txt";
 //string cFileNameHam = "885_0.65_15.txt";
 //string cFileNameHam = "967_0.37_10.txt";
@@ -45,9 +45,9 @@ string cFileNameHam = "126_0.84_15.txt";
 //string cFileNameHam = "258_0.89_9.txt";
 //string cFileNameHam = "109_0.39_15.txt";
 
-//Graph Test = new Graph(cDirectoryWS + cFileNameWS, "WS");
+Graph Test = new Graph(cDirectoryWS + cFileNameWS, "WS");
 //Graph Test = new Graph(cDirectoryBr + cFileNameBr, "BR");
-Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
+//Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
 MD_DSP_Problem cProblem = new MD_DSP_Problem();
 MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 
@@ -59,11 +59,36 @@ MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 cProblem = new MD_DSP_Problem();
 
 cProblem.SetInstance(Test);
-cProblem.InitRandomGenerator(3);
+cProblem.InitRandomGenerator(0);
 cProblem.InitTracking();
 cProblem.StartStopWatch();
 
-cProblem.MultiRun(100);
+
+Console.WriteLine("**************Swap GRASP************");
+cProblem.TimeLimit = 260*1000;
+cProblem.MaxFullStag = 500;
+cProblem.MetaheuristicType = MD_DSP_Problem.MD_DSP_Metaheuristic.GRASP;
+cProblem.LocalSeachType = MD_DSP_Problem.MD_DSP_Local.Swap;
+//cProblem.SolveGRASP(100);
+
+Console.WriteLine("**************Swap FSS************");
+
+
+//cProblem.SolveFixSet(100, 5, 50000, 10, 15);
+
+
+Console.WriteLine("**************Swap with 2 in 1 out GRASP************");
+
+cProblem.LocalSeachType = MD_DSP_Problem.MD_DSP_Local.SwapWith2Out1In;
+//cProblem.SolveGRASP(100);
+
+
+
+Console.WriteLine("**************Swap with 2 in 1 out FSS************");
+cProblem.SolveFixSet(100, 5,50000, 10, 15);
+
+
+
 cProblem.TimeLimit = 1000 * 600;
 cProblem.MaxFullStag = 2000;
 /*
