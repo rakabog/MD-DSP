@@ -551,13 +551,17 @@ namespace MD_DSP
             List<int>[] AllOneCover;
             List<int>[] AllTwoCover;
 
+            List<int>[] Potential;
+            int outn1;
+
+
 
             for (int d = 0; d < mDominatingSets.Count; d++)
                 {
                     cDom = mDominatingSets[d];
 
-                    AllOneCover = new List<int>[mDominatingSets[d].Nodes.Count];
-                    AllTwoCover = new List<int>[mDominatingSets[d].Nodes.Count];
+                    AllOneCover = new List<int>[cDom.Nodes.Count];
+                    AllTwoCover = new List<int>[cDom.Nodes.Count];
 
                     for (int n = 0; n < mDominatingSets[d].Nodes.Count; n++) {
                         AllOneCover[n] = new List<int>();
@@ -565,7 +569,26 @@ namespace MD_DSP
                         cDom.GetOneAndTwoCoverForNode(cDom.Nodes[n],  out AllOneCover[n],  out AllTwoCover[n]);
                     }
 
-                    for (int n1 = 0; n1 < mDominatingSets[d].Nodes.Count; n1++)
+                    Potential = new List<int>[mDominatingSetAvaillable.Nodes.Count];
+                    for (int io = 0; io < mDominatingSetAvaillable.Nodes.Count; io++)
+                    {
+                        outn1 = mDominatingSetAvaillable.Nodes[io];
+                        Potential[io] = new List<int>();
+                        for (int n = 0; n < cDom.Nodes.Count; n++)
+                        {
+
+                            if (cDom.NodeCoversAllNodes(outn1, AllOneCover[n]))
+                            {
+                                Potential[io].Add(n);
+                                if (Potential[io].Count > 1)
+                                    io = io;
+                            }
+                        }
+                    }
+
+
+
+                for (int n1 = 0; n1 < mDominatingSets[d].Nodes.Count; n1++)
                     {
 
                         nn1 = cDom.Nodes[n1];
@@ -615,6 +638,96 @@ namespace MD_DSP
             return false;
         
         }
+
+        public bool CheckAll2Out1InFast() {
+
+            int CheckRes;
+            int nn1, nn2;
+
+            int counter = 0;
+            int mnDom;
+            List<int> DualCover;
+            DominatingSet cDom;
+            List<int> MaxTwoCoverForN1;
+            List<int>[] AllOneCover;
+            List<int>[] AllTwoCover;
+
+            List<int> Potential;
+            int outn1;
+
+
+
+            for (int d = 0; d < mDominatingSets.Count; d++)
+                {
+                    cDom = mDominatingSets[d];
+
+                    AllOneCover = new List<int>[cDom.Nodes.Count];
+                    AllTwoCover = new List<int>[cDom.Nodes.Count];
+
+                    for (int n = 0; n < mDominatingSets[d].Nodes.Count; n++) {
+                        AllOneCover[n] = new List<int>();
+                        AllTwoCover[n] = new List<int>();
+                        cDom.GetOneAndTwoCoverForNode(cDom.Nodes[n],  out AllOneCover[n],  out AllTwoCover[n]);
+                    }
+
+
+                    for (int io = 0; io < mDominatingSetAvaillable.Nodes.Count; io++)
+                    {
+                        outn1 = mDominatingSetAvaillable.Nodes[io];
+                        Potential = new List<int>();
+
+                        for (int n = 0; n < cDom.Nodes.Count; n++)
+                        {
+                            if (cDom.NodeCoversAllNodes(outn1, AllOneCover[n]))
+                            {
+                                Potential.Add(n);
+                            }
+                        }
+
+                        if (Potential.Count < 2)
+                            continue;
+
+                        for (int n1 = 0; n1 < Potential.Count; n1++)
+                        {
+                            for (int n2 = n1 + 1; n2 < Potential.Count; n2++)
+                            {
+                                nn1 = cDom.Nodes[Potential[n1]];
+                                nn2 = cDom.Nodes[Potential[n2]];
+                                DualCover = cDom.GetDualCoverForNodes(nn1, nn2, AllTwoCover[Potential[n1]]);
+                                if (cDom.NodeCoversAllNodes(outn1, DualCover))
+                                {
+
+
+            //                    Console.WriteLine("remove");
+                                    mDominatingSets[d].RemoveNodeFromDominating(nn1);
+                                    mDominatingSets[d].RemoveNodeFromDominating(nn2);
+                                    mDominatingSets[d].AddNodeToDominating(outn1);
+
+
+                                    mDominatingSetAvaillable.RemoveNodeFromDominating(outn1);
+                                    mDominatingSetAvaillable.AddNodeToDominating(nn1);
+                                    mDominatingSetAvaillable.AddNodeToDominating(nn2);
+
+
+                                    mUsedNodes[outn1] = d;
+                                    mUsedNodes[nn1] = -1;
+                                    mUsedNodes[nn2] = -1;
+
+                                    return true;
+
+                                }
+
+                            }
+                        }
+
+                    }
+                
+            }
+                
+            return false;
+        
+        }
+
 
         public bool Check2Out1In(int DomNode1, int DomNode2, int OutNode ,List<int> iUniqueCoveredDom)
         {

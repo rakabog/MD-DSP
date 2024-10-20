@@ -569,7 +569,7 @@ namespace MD_DSP
                 }
                 more = false;
 
-                while (mSolution.CheckAll2Out1In())
+                while (mSolution.CheckAll2Out1InFast())
                 {
                     mSolution.CalculateObjective();
                     more = true;

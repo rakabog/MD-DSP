@@ -443,8 +443,32 @@ namespace MD_DSP
         }
 
 
+        public List<int> GetDualCoverForNodes(int InsideNode1, int InsideNode2, List<int> TwoCover1)
+        {
 
-        public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2, List<int> OneCover1, List<int> TwoCover1,
+            List<int> Result = new List<int>();
+
+
+            if ((mNumberOfCoveringNodes[InsideNode1] == 2) && mInstance.IsAdjacent(InsideNode1, InsideNode2))
+                Result.Add(InsideNode1);
+            if ((mNumberOfCoveringNodes[InsideNode2] == 2) && mInstance.IsAdjacent(InsideNode1, InsideNode2))
+                Result.Add(InsideNode2);
+
+            foreach (int n in TwoCover1)
+            {
+
+                if ((n != InsideNode2) && mInstance.IsAdjacent(n, InsideNode2))
+                {
+                    Result.Add(n);
+                }
+
+            }
+
+
+            return Result;
+        }
+
+            public List<int> GetUniqueCoverForNodes(int InsideNode1, int InsideNode2, List<int> OneCover1, List<int> TwoCover1,
                                                                                   List<int> OneCover2)
         {
 

@@ -17,9 +17,9 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameWS = "watts_n967_k179_dim1_p0c2_2.graph";
 //string cFileNameBr = "barabasi_n93_m28_7.graph";
 //string cFileNameBr = "barabasi_n225_m75_19.graph";
-//string cFileNameBr = "barabasi_n769_m177_4.graph";
+//string cFileNameBr = "barabasi_n769_m177_2.graph";
 //string cFileNameBr = "barabasi_n868_m87_20.graph";
-//string cFileNameBr = "barabasi_n885_m288_10.graph";
+string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameBr = "barabasi_n868_m87_5.graph";
 //string cFileNameBr = "barabasi_n984_m403_18.graph";
 //string cFileNameBr = "barabasi_n967_m179_19.graph";
@@ -32,7 +32,7 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameHam = "885_0.65_15.txt";
 //string cFileNameHam = "967_0.37_10.txt";
 //string cFileNameHam = "505_0.47_5.txt";
-string cFileNameHam = "802_0.09_6.txt";
+//string cFileNameHam = "802_0.09_6.txt";
 //string cFileNameHam = "373_0.42_15.txt";
 //string cFileNameHam = "76_0.16_1.txt";
 //string cFileNameHam = "93_0.61_19.txt";
@@ -46,8 +46,8 @@ string cFileNameHam = "802_0.09_6.txt";
 //string cFileNameHam = "109_0.39_15.txt";
 
 //Graph Test = new Graph(cDirectoryWS + cFileNameWS, "WS");
-//Graph Test = new Graph(cDirectoryBr + cFileNameBr, "BR");
-Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
+Graph Test = new Graph(cDirectoryBr + cFileNameBr, "BR");
+//Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
 MD_DSP_Problem cProblem = new MD_DSP_Problem();
 MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 
@@ -59,13 +59,13 @@ MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 cProblem = new MD_DSP_Problem();
 
 cProblem.SetInstance(Test);
-cProblem.InitRandomGenerator(0);
+cProblem.InitRandomGenerator(11);
 cProblem.InitTracking();
 cProblem.StartStopWatch();
 
 
 Console.WriteLine("**************Swap GRASP************");
-cProblem.TimeLimit = 120*1000;
+cProblem.TimeLimit = 180*1000;
 cProblem.MaxFullStag = 500;
 cProblem.MetaheuristicType = MD_DSP_Problem.MD_DSP_Metaheuristic.GRASP;
 cProblem.LocalSeachType = MD_DSP_Problem.MD_DSP_Local.Swap;
