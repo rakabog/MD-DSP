@@ -78,13 +78,13 @@ namespace MD_DSP
         {
             MD_DSP_Solution nSol;
             int AddIndex=-1;
-
+            /*
             if (!iSolution.IsValid())
             {
                 nSol = null;
                 return -1;
             }
-
+            */
             if (mSolutions.Count == 0)
             {
 

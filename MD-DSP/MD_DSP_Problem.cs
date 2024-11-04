@@ -58,7 +58,7 @@ namespace MD_DSP
             set { mMetaheuristicType = value; }
         }
 
-
+        
 
         public MD_DSP_Local LocalSeachType{
 
@@ -76,6 +76,12 @@ namespace MD_DSP
             mSetPackingBestSolution = new MD_DSP_SetPacking_Solution(mSetPackingSolutionHolder.GetSolution(0));
             
             
+        }
+
+        public string GetSolverName() { 
+        
+        
+            return mMetaheuristicType.ToString() + "_" + mLocalSearchType.ToString();
         }
 
         public long TimeLimit { 
@@ -331,10 +337,11 @@ namespace MD_DSP
             while (mSolution.GenerateNewDominating());
 
 //            Console.WriteLine(mSolution.DominatingSets.Count);
+/*
             if (!mSolution.IsValid()) {
                 Console.WriteLine("Error Greedy");
             }
-                
+  */              
         }
 
         public void SolveGreedyExpanded() {
@@ -486,11 +493,12 @@ namespace MD_DSP
 //            }
             while (mSolution.GenerateNewDominating()) ;
 
+            /*
             if (!mSolution.IsValid())
             {
                 Console.WriteLine("Error Greedy");
             }
-
+            */
         }
 
         public void ResetBestSolution() {
@@ -501,6 +509,7 @@ namespace MD_DSP
         {
             bool more;
             int Stag = 0;
+            int FullStag = 0;
 
             ResetBestSolution();
 
@@ -526,6 +535,7 @@ namespace MD_DSP
                 else{
                     Stag++;
                 }
+
                 if (Stag > mMaxFullStag) {
 
                     break;
@@ -594,6 +604,8 @@ namespace MD_DSP
                     break;
                 case MD_DSP_Local.SwapWith2Out1In:
                     LocalSearchSwapWith2Out1in();
+                    break;
+                case MD_DSP_Local.None:
                     break;
 
 

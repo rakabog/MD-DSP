@@ -654,7 +654,9 @@ namespace MD_DSP
 
             List<int> Potential;
             int outn1;
+            List<int>[] CalculatedDualCover = new List<int>[mInstance.NumberOfNodes* mInstance.NumberOfNodes];
 
+            //Array.Fill<List<int>>(CalculatedDualCover, null);
 
 
             for (int d = 0; d < mDominatingSets.Count; d++)
@@ -693,7 +695,11 @@ namespace MD_DSP
                             {
                                 nn1 = cDom.Nodes[Potential[n1]];
                                 nn2 = cDom.Nodes[Potential[n2]];
-                                DualCover = cDom.GetDualCoverForNodes(nn1, nn2, AllTwoCover[Potential[n1]]);
+
+                            if (CalculatedDualCover[nn1*mInstance.NumberOfNodes + nn2] == null)
+                                CalculatedDualCover[nn1 * mInstance.NumberOfNodes + nn2] = cDom.GetDualCoverForNodes(nn1, nn2, AllTwoCover[Potential[n1]]);
+                            
+                                DualCover = CalculatedDualCover[nn1 * mInstance.NumberOfNodes + nn2];
                                 if (cDom.NodeCoversAllNodes(outn1, DualCover))
                                 {
 

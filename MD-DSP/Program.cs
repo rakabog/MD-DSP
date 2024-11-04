@@ -19,7 +19,7 @@ string cDirectoryBr = "c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validati
 //string cFileNameBr = "barabasi_n225_m75_19.graph";
 //string cFileNameBr = "barabasi_n769_m177_2.graph";
 //string cFileNameBr = "barabasi_n868_m87_20.graph";
-string cFileNameBr = "barabasi_n885_m288_10.graph";
+//string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameBr = "barabasi_n868_m87_5.graph";
 //string cFileNameBr = "barabasi_n984_m403_18.graph";
 //string cFileNameBr = "barabasi_n967_m179_19.graph";
@@ -44,10 +44,10 @@ string cFileNameBr = "barabasi_n885_m288_10.graph";
 //string cFileNameHam = "984_0.82_10.txt";
 //string cFileNameHam = "258_0.89_9.txt";
 //string cFileNameHam = "109_0.39_15.txt";
-
+string cFileNameHam = "1000_0.26_15.txt";
 //Graph Test = new Graph(cDirectoryWS + cFileNameWS, "WS");
-Graph Test = new Graph(cDirectoryBr + cFileNameBr, "BR");
-//Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
+//Graph Test = new Graph(cDirectoryBr + cFileNameBr, "BR");
+Graph Test = new Graph(cDirectoryHam + cFileNameHam, "Rand");
 MD_DSP_Problem cProblem = new MD_DSP_Problem();
 MD_DSP_Cplex CplexSolver = new MD_DSP_Cplex(Test);
 
@@ -74,7 +74,7 @@ cProblem.LocalSeachType = MD_DSP_Problem.MD_DSP_Local.Swap;
 Console.WriteLine("**************Swap FSS************");
 
 
-cProblem.SolveFixSet(100, 5, 50000, 10, 15);
+//cProblem.SolveFixSet(100, 5, 50000, 10, 15);
 
 
 Console.WriteLine("**************Swap with 2 in 1 out GRASP************");
@@ -85,7 +85,7 @@ cProblem.LocalSeachType = MD_DSP_Problem.MD_DSP_Local.SwapWith2Out1In;
 
 
 Console.WriteLine("**************Swap with 2 in 1 out FSS************");
-cProblem.SolveFixSet(100, 5,50000, 10, 15);
+//cProblem.SolveFixSet(100, 5,50000, 10, 15);
 
 
 
@@ -125,7 +125,55 @@ for (int i = 0; i < 10; i++)
 //cProblem.SolveRandomSetPacking(500);
 //cProblem.SetMultiRandomSetPacking(500);
 
+
+
+MD_DSP_Problem.MD_DSP_Local[] cLocalSearches = { MD_DSP_Problem.MD_DSP_Local.Swap, MD_DSP_Problem.MD_DSP_Local.SwapWith2Out1In };
+MD_DSP_Problem.MD_DSP_Metaheuristic[] cMetaheuristics = { MD_DSP_Problem.MD_DSP_Metaheuristic.GRASP, MD_DSP_Problem.MD_DSP_Metaheuristic.FSS };
+string[] InstanceFolders = { "c:\\primeri\\MD-DSP\\instances\\random_graphs\\COR-hammersley_validation\\"
+                        ,"c:\\primeri\\MD-DSP\\instances\\barabasi-albert\\validation\\"
+                        ,"c:\\primeri\\MD-DSP\\instances\\watts-strogatz\\validation\\" };
+string[] InstanceTypes = { "Rand"
+                        ,"BR"
+                        ,"WS" };
+
+
+
+
 MD_DSP_Experiments Experiments = new MD_DSP_Experiments();
+
+Experiments.GenerateTableJournalPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\ResultsTest\\", "WS","ResWS.txt");
+Experiments.GenerateTableJournalPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\ResultsTest\\", "BR", "ResBR.txt");
+Experiments.GenerateTableJournalPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\ResultsTest\\", "Rand", "ResRand.txt");
+
+
+
+
+/*
+for (int i = 0; i < InstanceFolders.Length; i++)
+{
+
+    Experiments = new MD_DSP_Experiments();
+    Experiments.SolveAllCombinations(InstanceFolders[i], "c:\\primeri\\MD-DSP\\ResultsTest", InstanceTypes[i]);
+}
+*/
+/*
+for (int i = 0; i < InstanceFolders.Length; i++)
+{
+    for (int ils = 0; ils < cLocalSearches.Length; ils++)
+    {
+        for (int im = 0; im < cMetaheuristics.Length; im++)
+        {
+
+            Experiments = new MD_DSP_Experiments();
+//            Experiments.PopulationSize = 100;
+            Experiments.Metaheuristic = cMetaheuristics[im];
+            Experiments.LocalSearchType = cLocalSearches[ils];
+            Experiments.SolveAll(InstanceFolders[i], "c:\\primeri\\MD-DSP\\ResultsTest\\", InstanceTypes[i]);
+
+        }
+    }
+}
+*/
 
 
 //Experiments.GenerateTableShortPaper("c:\\primeri\\MD-DSP\\Results\\CVS\\", "c:\\primeri\\MD-DSP\\FSS\\ShortPaper2\\", "ResShortPaper22.txt");
